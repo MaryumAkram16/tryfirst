@@ -31,6 +31,43 @@ same tool names and descriptions.
 The rules are plain code; no LLM decides anything. The best possible result is **"No issues observed"**, always
 shown with a list of what was not tested. TryFirst never says "safe".
 
+## Screenshots
+
+All taken from the live app on 12 Dec 2026.
+
+**Home page.** On the right is a real permission card: the turncoat 2.0.0 server returned the fake OpenAI key and
+GitHub token it was given.
+
+![TryFirst home page](docs/screenshots/landing.png)
+
+**A check while it runs.** Each step shows when it is done. Here the sandbox is ready, the package is installed,
+and the fake secrets are being planted.
+
+![Live progress of a check](docs/screenshots/live-progress.png)
+
+**A BLOCK card.** A plain-language summary at the top, then the decision bound to this exact fingerprint. Approve
+and Block need the owner's passcode. Each finding opens to show its raw evidence.
+
+![Permission card recommending BLOCK](docs/screenshots/card-block.png)
+
+**An incomplete check.** When some tool calls fail or time out, the card says so and lists each call and its
+result. It never counts them as passed.
+
+![Card for an incomplete check, with the tool calls list](docs/screenshots/card-incomplete.png)
+
+**Approval breaks on change.** turncoat 1.0.0 and 2.0.0 expose identical tools. The approval for 1.0.0 did not
+carry over: 2.0.0 got a new fingerprint and `is_approved` answered `changed`.
+
+![Timeline: 1.0.0 approved, 2.0.0 changed and blocked](docs/screenshots/approval-timeline.png)
+
+**Check your own server.** Any public npm MCP package at an exact version, with its own daily limit.
+
+![Form to check a public npm package](docs/screenshots/check-your-own.png)
+
+**On a phone.**
+
+<img src="docs/screenshots/card-mobile.png" alt="Permission card on a phone" width="320">
+
 ## Architecture
 
 ```mermaid
