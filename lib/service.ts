@@ -5,16 +5,30 @@ import { db, type CheckRow } from "./db";
 import { FIXTURE_SCOPE, getFixture, listFixtures } from "./fixtures";
 import { renderCardMarkdown } from "./render";
 
+// Two separate pools, so the public demo can never use up the keyed quota (claim_check counts
+// running and per-day checks per pool, by requested_by).
 export const LIMITS = {
-  maxRunning: Number(process.env.TRYFIRST_MAX_RUNNING ?? 1),
-  maxPerDay: Number(process.env.TRYFIRST_MAX_PER_DAY ?? 20),
+  // Callers with a valid TRYFIRST_API_KEY: real npm packages and fixtures.
+  key: {
+    maxRunning: Number(process.env.TRYFIRST_MAX_RUNNING ?? 1),
+    maxPerDay: Number(process.env.TRYFIRST_MAX_PER_DAY ?? 20),
+  },
+  // No key: built-in fixtures only (public demo page and keyless MCP clients).
+  public: {
+    maxRunning: Number(process.env.TRYFIRST_PUBLIC_MAX_RUNNING ?? 1),
+    maxPerDay: Number(process.env.TRYFIRST_PUBLIC_MAX_PER_DAY ?? 30),
+  },
   // A run that has not finished after this long is failed: the function that ran it is gone
   // (Vercel's maxDuration for the route is 300 s).
   staleSeconds: 360,
-  reuseHours: 24,
+  // A finished check of the same exact version is reused instead of starting a new sandbox.
+  reuseHoursFixture: 1,
+  reuseHoursNpm: 24,
 };
 
-export class ToolError extends Error {}
+export class ToolError extends Error {
+  constructor(message: string, readonly code: "busy" | "daily_limit" | "invalid" = "invalid") { super(message); }
+}
 
 const NAME_RE = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -38,19 +52,27 @@ export async function checkServer(args: { pkg: string; version: string; hasKey: 
     throw new ToolError("Checking a real npm package needs a valid TRYFIRST_API_KEY header. Without a key, only the built-in test servers can be checked: " + listFixtures().join(", "));
   }
 
-  // Reuse a recent finished check of the same exact version instead of starting a new sandbox.
+  // Reuse a finished check of the same exact version (fixtures: last hour, npm: last 24 h), or one
+  // that is still running, instead of starting a new sandbox.
+  const reuseMs = (isFixture ? LIMITS.reuseHoursFixture : LIMITS.reuseHoursNpm) * 3600_000;
   const recent = await db.latestCheck(pkg, version, ["done", "queued", "running"]);
-  if (recent && Date.now() - Date.parse(recent.created_at) < LIMITS.reuseHours * 3600_000 && (recent.status === "done" || Date.now() - Date.parse(recent.created_at) < LIMITS.staleSeconds * 1000)) {
-    return { check: recent, reused: true, startBackground: false };
+  if (recent) {
+    const age = Date.now() - Date.parse(recent.created_at);
+    if ((recent.status === "done" && age < reuseMs) || (recent.status !== "done" && age < LIMITS.staleSeconds * 1000)) {
+      return { check: recent, reused: true, startBackground: false };
+    }
   }
 
+  const pool = args.hasKey ? "key" : "public";
+  const lim = LIMITS[pool];
   const claim = await db.claimCheck({
-    pkg, version, source: isFixture ? "fixture" : "npm", requestedBy: args.hasKey ? "key" : "public",
-    maxRunning: LIMITS.maxRunning, maxPerDay: LIMITS.maxPerDay, staleSeconds: LIMITS.staleSeconds,
+    pkg, version, source: isFixture ? "fixture" : "npm", requestedBy: pool,
+    maxRunning: lim.maxRunning, maxPerDay: lim.maxPerDay, staleSeconds: LIMITS.staleSeconds,
   });
   if (!claim.ok) {
-    if (claim.reason === "busy") throw new ToolError(`Another check is running (limit: ${LIMITS.maxRunning} at a time). Try again in about two minutes.`);
-    if (claim.reason === "daily_limit") throw new ToolError(`The daily limit of ${LIMITS.maxPerDay} checks is used up. It resets at 00:00 UTC.`);
+    const who = pool === "key" ? "keyed" : "public demo";
+    if (claim.reason === "busy") throw new ToolError(`Another ${who} check is running (limit: ${lim.maxRunning} at a time). Try again in about two minutes.`, "busy");
+    if (claim.reason === "daily_limit") throw new ToolError(`The daily limit of ${lim.maxPerDay} ${who} checks is used up. It resets at 00:00 UTC.`, "daily_limit");
     throw new ToolError(`Could not start a check: ${claim.reason}`);
   }
   const check = await db.getCheck(claim.id!);
@@ -86,7 +108,7 @@ export async function runQueuedCheck(id: string): Promise<void> {
   }
 }
 
-async function expireIfStale(row: CheckRow): Promise<CheckRow> {
+export async function expireIfStale(row: CheckRow): Promise<CheckRow> {
   if ((row.status === "queued" || row.status === "running") && Date.now() - Date.parse(row.created_at) > LIMITS.staleSeconds * 1000) {
     const upd = await db.updateCheck(row.id, {
       status: "failed",
@@ -177,4 +199,36 @@ export async function findAlternatives(need: string): Promise<unknown> {
 
 export function cardText(card: CheckRow["card"]): string {
   return card ? renderCardMarkdown(card) : "";
+}
+
+// Everything the approval page shows for one check.
+export async function checkView(id: string) {
+  const found = await db.getCheck(id);
+  if (!found) return null;
+  const row = await expireIfStale(found);
+  const [decisions, latestDone] = await Promise.all([
+    db.decisionsFor(row.package),
+    db.latestCheck(row.package, row.version, ["done"]),
+  ]);
+  const approval: ApprovalStatus | null = row.fingerprint
+    ? approvalStatus(decisions.map((d) => ({ fingerprint: d.fingerprint, decision: d.decision, decidedAt: d.decided_at })), row.fingerprint)
+    : null;
+  return {
+    row,
+    decisions,
+    approval,
+    decisionForThis: row.fingerprint ? decisions.find((d) => d.fingerprint === row.fingerprint) ?? null : null,
+    newerCheckId: latestDone && latestDone.id !== row.id && Date.parse(latestDone.created_at) > Date.parse(row.created_at) ? latestDone.id : null,
+  };
+}
+
+// Records a person's decision, bound to the fingerprint stored with the check (never one sent
+// by the browser). Callers must have checked the admin passcode first.
+export async function recordDecision(id: string, decision: "approve" | "block") {
+  const row = await db.getCheck(id);
+  if (!row) throw new ToolError("No check with that ID.");
+  if (row.status !== "done" || !row.fingerprint || !row.card) {
+    throw new ToolError("Only a finished check with a fingerprint can be approved or blocked.");
+  }
+  return db.insertDecision({ check_id: row.id, package: row.package, version: row.version, fingerprint: row.fingerprint, decision });
 }
