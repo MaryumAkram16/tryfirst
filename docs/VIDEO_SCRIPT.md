@@ -4,9 +4,11 @@ This follows [`DEMO_STEPS.md`](DEMO_STEPS.md) scene by scene. Do the "Before rec
 the turncoat decisions, and open a private window. The voice-over is about 130 words per minute. The times are
 targets.
 
-**Sandbox runs take 75 to 110 s.** Either record within an hour of a previous check, so **Run check** shows the
-result at once, or record a live run and cut the wait down to a few seconds. Either way, say once that a real run
-takes about a minute and a half.
+**Record a real sandbox run and cut the wait in editing.** Don't reuse a recent result. A run takes 75 to 110 s:
+- Record more than an hour after the last check of each turncoat version, so **Run check** starts a fresh
+  sandbox. Otherwise the page shows the earlier result, with a "checked recently" note.
+- Keep the first few seconds of "Running in the sandbox…" on camera, cut to the moment the result appears, and
+  say once that a real run takes about a minute and a half.
 
 ---
 

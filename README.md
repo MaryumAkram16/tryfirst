@@ -189,11 +189,15 @@ apart. TryFirst's fingerprint also includes the version and the package integrit
 MCP security scanners already exist, several with sandboxes and canaries. TryFirst does not claim to have
 invented sandboxing or canary secrets.
 
-- **mcpfuzz.** Several projects use this name. The npm CLI runs dynamic tests against MCP servers, for
-  example with fake canary credentials in the server's environment and canary files in a sandbox directory.
-  A Python package of the same name sends exploit payloads and reports which worked.
-- **mcp-security-scan / mcp-security-scanner.** Scanners that look for prompt injection, tool poisoning,
-  capability escalation and rug-pull patterns, mainly from tool definitions.
+- **[mcpfuzz](https://github.com/wshuv-o/mcpfuzz).** A TypeScript scanner for MCP servers with static checks,
+  dynamic fuzzing (hostile arguments for path traversal, SSRF, command injection), output scanning, and
+  canaries. It plants fake credentials such as `OPENAI_API_KEY` in the server's environment, plus canary files
+  in a temp sandbox directory, then reports when they come back in a response. Stdio servers run as a local
+  process on the machine that runs the scan.
+- **[mcp-security-scan](https://dev.to/agentavow/how-to-audit-your-mcp-servers-for-security-risks-21o0).** As
+  described in that guide: a CLI and GitHub Action that audits MCP servers for credential theft, data
+  exfiltration, unsafe execution and code obfuscation, and gives a 0 to 100 trust score. It also has a dynamic
+  mode that runs the server in a sandboxed container with network monitoring.
 - **MCP-Scan (Invariant Labs).** Static scanning of tool descriptions for poisoning and shadowing, plus *tool
   pinning*: it hashes tool descriptions and alerts when they change after approval. It also has a runtime proxy.
 - **Cisco AI Defense mcp-scanner.** Scans tools, prompts and resources with YARA rules and optional LLM analyzers.
