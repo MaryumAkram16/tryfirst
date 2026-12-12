@@ -36,12 +36,15 @@ Hand-written; `npm run bench` keeps this section. All checks below were saved in
 |---|---|---|---|---|
 | `0fb18383` | @tryfirst-fixtures/poisoned-helper@1.0.0 | Review warnings (hidden instruction) | 74 s | Vercel, via MCP without a key |
 | `61286ffa` | @tryfirst-fixtures/turncoat@2.0.0 | BLOCK recommended (fake `OPENAI_API_KEY` and gh token file in tool output) | 72 s | Vercel, via MCP without a key |
-| `cfb7fc2a` | @modelcontextprotocol/server-memory@2.2.3 | Review warnings (undeclared-file-write: `memory.jsonl.lock`, EACCES) | 78 s | locally, 12 Dec 12:08 UTC |
+| `ad141987` | @modelcontextprotocol/server-memory@2.2.3 | Review warnings (undeclared-file-write: `memory.jsonl.lock`, EACCES) | 78 s | Vercel, via MCP with the API key and `recheck: true` |
 
-**server-memory 2.2.3 via the live MCP endpoint with the API key (12 Dec, 13:04 UTC):** the live server accepted
-the key and answered with the check above (`reused_recent_check: true`), because a finished check of the same
-npm version is reused for 24 hours. That run itself was made by a local server, not by Vercel. A fresh run on
-Vercel needs `check_server` with `recheck: true` (added in Phase 4, key only) after it is deployed.
+**server-memory 2.2.3, fresh run on Vercel (12 Dec, 13:12 UTC):** `check_server` with the API key and
+`recheck: true` started a new sandbox run from the deployed function (`reused_recent_check: false`). It went
+from queued to done in 80 s (the check itself took 78 s). Result: **Review warnings**. The server tried to write
+`dist/memory.jsonl.lock` inside its own package folder, which it does not declare, and got EACCES because the
+probe user cannot write there. No network attempts, processes started, or fake secrets were seen. The
+fingerprint (`tf1:51444f2adcb8b56a…`) is the same as the earlier local run (`cfb7fc2a`, 12:08 UTC), as it
+should be for the same package version and the same tools.
 
 **Approval flow on the live site (12 Dec, UTC):** `is_approved(turncoat, 1.0.0)` → pending; a person approved 1.0.0
 on the web page with the passcode (12:59:02) → `approved`, and `is_approved(turncoat, 2.0.0)` → **changed**;

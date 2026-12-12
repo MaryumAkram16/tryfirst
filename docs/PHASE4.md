@@ -5,8 +5,9 @@
 - Vercel project `tryfirst`, deployed from `main`. Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `SANDCOVERY_API_KEY`,
   `TRYFIRST_API_KEY`, `ADMIN_PASSCODE`) are Sensitive variables for Production. `SUPABASE_URL` and
   `TRYFIRST_PUBLIC_URL` are not secret.
-- Background checks finish on Vercel inside `maxDuration = 300`: poisoned-helper took 74 s and turncoat 2.0.0
-  took 72 s (see RESULTS.md, "On the live site").
+- Background checks finish on Vercel inside `maxDuration = 300`: poisoned-helper took 74 s, turncoat 2.0.0
+  took 72 s, and the real npm package server-memory 2.2.3 (with the key and `recheck: true`) took 78 s. See
+  RESULTS.md, "On the live site".
 - Live approval flow on 12 Dec 2026:
   1. `is_approved(turncoat, 1.0.0)` → pending.
   2. A person approved 1.0.0 with the passcode → approved, and `is_approved(turncoat, 2.0.0)` → **changed**.
@@ -28,8 +29,10 @@ starts a second run of a version that is already running.
   straight away, and it is the first result when searching for "TryFirst trust gate for MCP servers sandbox
   fake secrets approval".
 - Ownership claim, by the repository-file method: `.wellknown-verify` at the repository root holds the public
-  token Wellknown asked for. Verification runs after this file is on `main`. The claim's secret and the owner
-  API key are never stored in the repository.
+  token Wellknown asked for. **Verified on 12 Dec 2026** after the file reached `main`. Search now shows
+  `claimVerified: true`.
+- The claim's secret and the owner API key that Wellknown returned once were not stored anywhere: not in the
+  repository, not in an environment variable, not in a file.
 
 ## Secret scan of the git history (12 Dec 2026)
 Scope: all 10 commits on all 4 branches, before this PR.
