@@ -57,7 +57,7 @@ export default function NpmCheckForm({ maxPerDay, maxRunning }: { maxPerDay: num
       )}
       {state.error && <div className="alert" role="alert">{state.error}</div>}
       <ul className="own-rules">
-        <li>Must exist on npm, as an exact version, under 20 MB unpacked, with a <code>bin</code> or <code>main</code> entry.</li>
+        <li>Must exist on npm, as an exact version, under 20 MB unpacked, with a <code>bin</code> or <code>main</code> entry, and look like an MCP server: a dependency in the <code>@modelcontextprotocol</code> scope, or &quot;mcp&quot; in its name or keywords.</li>
         <li>{maxRunning} public npm check at a time, {maxPerDay} new runs per day (UTC), separate from the test servers above.</li>
         <li>If the same version finished a check in the last 24 hours, that result opens instead of a new run.</li>
         <li>Anyone can run a check and read the card. Only the owner of this TryFirst instance can approve or block.</li>

@@ -60,11 +60,12 @@ same as on Vercel. The time is from queued to finished.
 |---|---|---|---|---|
 | `bee5a583` | @modelcontextprotocol/server-sequential-thinking@2.2.1 (51 KB) | **No issues observed** | 66 s | 1 tool listed and called. No files, network, processes or fake secrets seen. |
 | `f53d0f91` | @modelcontextprotocol/server-everything@2.4.1 (339 KB) | **Check incomplete** | 102 s | 16 tools. WARN undeclared-network: DNS lookup of `raw.githubusercontent.com`. The tool `trigger-long-running-operation` did not answer before the probe timeout, so the check counts as incomplete, not passed. |
-| `be899056` | typescript@7.0.2 (2.5 MB) | **Check incomplete** | 77 s | Not an MCP server: it passed validation (it has a `bin`), then never answered `initialize`. I started this run by mistake while testing the size limit. It shows that a non-MCP package costs a run and ends incomplete. |
+| `be899056` | typescript@7.0.2 (2.5 MB) | **Check incomplete** | 77 s | Not an MCP server: it passed validation (it has a `bin`), then never answered `initialize`. I started this run by mistake while testing the size limit. It shows that a non-MCP package costs a run and ends incomplete. Validation now refuses it before any sandbox ("This doesn't look like an MCP server"). |
 | `ad141987` | @modelcontextprotocol/server-memory@2.2.3 | Review warnings (reused) | 2 s | The Vercel run from 79 minutes earlier was reused (within 24 h). No new sandbox, and the card says "Reused result". |
 | (none) | `tryfirst-this-package-does-not-exist-xyz` 1.0.0 | Refused | <1 s | "There is no package called … on npm." No check row, no sandbox. |
 | (none) | next@16.5.1 | Refused | <1 s | "next 16.5.1 is 189.3 MB unpacked. Public checks are limited to 20 MB." |
 | (none) | `https://example.com/mcp` | Refused | <1 s | Remote URLs cannot be sandboxed; the form says so. |
+| (none) | lodash@4.18.1 | Refused | <1 s | "This doesn't look like an MCP server. TryFirst only checks MCP servers." No `@modelcontextprotocol/*` dependency and no "mcp" in its name or keywords. |
 <!-- LIVE:END -->
 
 ## Missed, unexpected or incomplete

@@ -36,7 +36,8 @@ There is NO approve tool. Only a person on the passcode-protected web page can a
 - Claims in the UI and README must match what the sandbox can actually observe (see `docs/PHASE0.md`, `docs/PHASE1.md`).
 - The approval page requires `ADMIN_PASSCODE`.
 - The public home page runs the built-in fixtures in `/fixtures`, and public npm packages only after
-  `lib/npm-registry.ts` validates them (exact version, under 20 MB unpacked, bin or main). Never URLs.
+  `lib/npm-registry.ts` validates them (exact version, under 20 MB unpacked, bin or main, and an
+  `@modelcontextprotocol/*` dependency or "mcp" in the name or keywords). Never URLs.
   Public npm checks use their own pool (`public_npm`: 1 at a time, 10 new runs per day).
 - Every sandbox gets a short TTL and is destroyed when the check ends.
 

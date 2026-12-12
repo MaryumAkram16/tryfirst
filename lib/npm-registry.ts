@@ -13,7 +13,7 @@ export type NpmCheck =
   | { ok: true; name: string; version: string; latest: string | null; unpackedSize: number }
   | { ok: false; code: NpmRefusal; message: string; latest?: string | null };
 
-export type NpmRefusal = "url" | "name" | "version" | "not_found" | "no_version" | "too_big" | "no_size" | "no_entry" | "registry";
+export type NpmRefusal = "url" | "name" | "version" | "not_found" | "no_version" | "too_big" | "no_size" | "no_entry" | "not_mcp" | "registry";
 
 // "name@1.2.3" in the name field is split into name and version.
 export function splitSpec(rawName: string, rawVersion: string): { name: string; version: string } {
@@ -65,6 +65,18 @@ function mb(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
+export const NOT_MCP_MESSAGE = "This doesn't look like an MCP server. TryFirst only checks MCP servers.";
+
+// An MCP server either depends on a package in the @modelcontextprotocol scope (the SDK, or its
+// newer split packages such as @modelcontextprotocol/server), or says "mcp" in its name or keywords.
+export function looksLikeMcpServer(manifest: Record<string, unknown>): boolean {
+  const deps = { ...(manifest.dependencies as object ?? {}), ...(manifest.peerDependencies as object ?? {}) };
+  if (Object.keys(deps).some((d) => d.startsWith("@modelcontextprotocol/"))) return true;
+  if (String(manifest.name ?? "").toLowerCase().includes("mcp")) return true;
+  const kw = Array.isArray(manifest.keywords) ? manifest.keywords : [];
+  return kw.some((k) => typeof k === "string" && k.toLowerCase().includes("mcp"));
+}
+
 export async function checkNpmPackage(rawName: string, rawVersion: string): Promise<NpmCheck> {
   if (looksLikeUrl(rawName)) {
     return { ok: false, code: "url", message: "That looks like a URL. A remote MCP server runs on someone else's machine, so TryFirst cannot put it in a sandbox, plant fake secrets or watch what it does. Only npm packages can be checked." };
@@ -104,5 +116,6 @@ export async function checkNpmPackage(rawName: string, rawVersion: string): Prom
   if (!binEntry(manifest)) {
     return { ok: false, code: "no_entry", latest, message: `${name} ${version} has no "bin" or "main" entry in package.json, so there is nothing to start as an MCP server.` };
   }
+  if (!looksLikeMcpServer(manifest)) return { ok: false, code: "not_mcp", latest, message: NOT_MCP_MESSAGE };
   return { ok: true, name, version, latest, unpackedSize: size };
 }
