@@ -11,3 +11,5 @@ dist/
 .vercel/
 *.log
 .DS_Store
+.claude/settings.local.json
+phase0/out/
