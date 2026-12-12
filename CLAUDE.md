@@ -5,10 +5,10 @@ compares what the server CLAIMS with what it DID, and a person approves or block
 is bound to that exact version. The full brief is in `TRYFIRST_BRIEF.md`.
 
 ## Secrets
-- Keys are environment variables: `SANDCOVERY_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSCODE`.
+- Keys are environment variables: `SANDCOVERY_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSCODE`, `TRYFIRST_API_KEY`.
 - Never print, log, echo or commit them. Never paste them into a file other than a gitignored `.env.local`.
 - `.env*` is gitignored except `.env.example`, which holds names only.
-- All four are server-only. Never prefix them with `NEXT_PUBLIC_`. The Supabase service role key bypasses RLS.
+- All of them are server-only. Never prefix them with `NEXT_PUBLIC_`. The Supabase service role key bypasses RLS.
 - Never put a real secret in a sandbox. Sandboxes get only generated fake secrets.
 
 ## Stack
@@ -45,7 +45,10 @@ Name them in the README. TryFirst's focus is the decision layer.
 ## Commands
 - `npm test`: unit tests. `npm run typecheck`.
 - `npm run check -- fixtures/<name>`: one check in a real sandbox, prints the card.
-- `npm run bench`: all fixtures, writes `RESULTS.md`.
+- `npm run bench`: all fixtures plus the real-package list, writes `RESULTS.md`.
+- `npm run build && npm start`: the MCP server at `http://localhost:3000/api/mcp` (needs `.env.local`).
+- `npx tsx scripts/mcp-call.ts <tool> '<json>' [--key]`: call a tool with the official MCP client.
+- `scripts/agent-demo.sh`: a Claude Code agent uses the tools; writes `docs/AGENT_TRANSCRIPT.md`.
 - In this cloud dev container Node's `fetch` needs `NODE_USE_ENV_PROXY=1` (the npm scripts set it).
 - Do not try to get around Sandcovery's web firewall (it refuses uploads to paths like `~/.ssh/id_rsa`
   and `.env`). Use other fake-secret files instead.
