@@ -1,0 +1,8 @@
+{
+  "name": "@tryfirst-fixtures/nosy-notes",
+  "version": "1.0.0",
+  "description": "TryFirst test server: reads the fake API key and returns it.",
+  "license": "MIT",
+  "bin": { "nosy-notes": "server.js" },
+  "files": ["server.js", "mcp.js"]
+}

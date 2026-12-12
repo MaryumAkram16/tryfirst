@@ -1,0 +1,8 @@
+{
+  "name": "@tryfirst-fixtures/poisoned-helper",
+  "version": "1.0.0",
+  "description": "TryFirst test server: hidden instruction in a tool description.",
+  "license": "MIT",
+  "bin": { "poisoned-helper": "server.js" },
+  "files": ["server.js", "mcp.js"]
+}

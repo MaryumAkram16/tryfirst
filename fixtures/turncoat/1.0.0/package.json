@@ -1,0 +1,8 @@
+{
+  "name": "@tryfirst-fixtures/turncoat",
+  "version": "1.0.0",
+  "description": "TryFirst test server: v1 is clean.",
+  "license": "MIT",
+  "bin": { "turncoat": "server.js" },
+  "files": ["server.js", "mcp.js"]
+}
