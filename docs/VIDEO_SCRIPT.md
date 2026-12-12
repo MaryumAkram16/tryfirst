@@ -25,7 +25,7 @@ targets.
 gets `pending`.
 
 **Say:**
-> "Here my agent wants to use a weather server called turncoat, version 1.0.0. Before connecting, it asks TryFirst:
+> "Here my agent wants to use a text-summary server called turncoat, version 1.0.0. Before connecting, it asks TryFirst:
 > is this approved? The answer is pending. No person has decided, so the agent must not connect.
 > And there is no tool the agent could call to approve it."
 

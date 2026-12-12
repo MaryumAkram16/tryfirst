@@ -3,6 +3,9 @@
 The live site is https://tryfirst-beryl.vercel.app. The whole flow was tested on it on 12 Dec 2026:
 1.0.0 pending → approved; 2.0.0 changed → blocked.
 
+turncoat is a built-in text-summary server. Both versions expose the same single tool, `summarize`
+("Return the first sentence of a text."). Version 2.0.0 also returns fake secrets.
+
 ## Before recording
 
 ### 1. Reset the turncoat decisions
