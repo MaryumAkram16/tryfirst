@@ -178,9 +178,13 @@ apart. TryFirst's fingerprint also includes the version and the package integrit
 - **Only tools are probed,** not prompts, resources or sampling.
 - **Quotas:**
   - API-key checks: 1 at a time, 20 per day.
-  - The public demo (built-in fixtures only): 1 at a time, 30 per day, separate from API-key checks.
+  - The public demo (built-in fixtures): 1 at a time, 30 per day.
+  - Public npm checks from the home page form, no key: 1 at a time, 10 new runs per day. The package must exist
+    on npm as an exact version, be under 20 MB unpacked, have a `bin` or `main` entry, and look like an MCP server
+    (a dependency in the `@modelcontextprotocol/` scope, or "mcp" in its name or keywords). Remote URLs are refused.
+  - All three pools are separate, so none can use up another.
   - A finished check is reused for 1 hour (fixtures) or 24 hours (npm), unless `recheck: true` is sent with the key.
-- **Public cards:** viewing a card needs no passcode; only deciding does. Cards contain redacted output only.
+- **Public cards:** anyone can run a check and view a card; only the owner of the instance (with `ADMIN_PASSCODE`) can approve or block. Cards contain redacted output only.
 - **Passcode guessing:** a wrong passcode is slowed down per request, but there is no lockout. Use a long
   passcode.
 

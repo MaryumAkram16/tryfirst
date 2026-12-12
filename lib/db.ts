@@ -8,7 +8,7 @@ export interface CheckRow {
   version: string;
   source: "fixture" | "npm";
   status: "queued" | "running" | "done" | "failed";
-  requested_by: "public" | "key";
+  requested_by: "public" | "key" | "public_npm";
   fingerprint: string | null;
   recommendation: string | null;
   card: PermissionCard | null;
@@ -53,7 +53,7 @@ async function rest<T>(method: string, pathAndQuery: string, body?: unknown, pre
 const enc = encodeURIComponent;
 
 export const db = {
-  async claimCheck(args: { pkg: string; version: string; source: "fixture" | "npm"; requestedBy: "public" | "key"; maxRunning: number; maxPerDay: number; staleSeconds: number }) {
+  async claimCheck(args: { pkg: string; version: string; source: "fixture" | "npm"; requestedBy: "public" | "key" | "public_npm"; maxRunning: number; maxPerDay: number; staleSeconds: number }) {
     return rest<{ ok: boolean; id?: string; reason?: string; running?: number; today?: number }>("POST", "rpc/claim_check", {
       p_package: args.pkg, p_version: args.version, p_source: args.source, p_requested_by: args.requestedBy,
       p_max_running: args.maxRunning, p_max_per_day: args.maxPerDay, p_stale_seconds: args.staleSeconds,

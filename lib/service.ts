@@ -5,8 +5,8 @@ import { db, type CheckRow } from "./db";
 import { FIXTURE_SCOPE, getFixture, listFixtures } from "./fixtures";
 import { renderCardMarkdown } from "./render";
 
-// Two separate pools, so the public demo can never use up the keyed quota (claim_check counts
-// running and per-day checks per pool, by requested_by).
+// Three separate pools, so no pool can use up another's quota (claim_check counts running and
+// per-day checks per pool, by requested_by).
 export const LIMITS = {
   // Callers with a valid TRYFIRST_API_KEY: real npm packages and fixtures.
   key: {
@@ -17,6 +17,12 @@ export const LIMITS = {
   public: {
     maxRunning: Number(process.env.TRYFIRST_PUBLIC_MAX_RUNNING ?? 1),
     maxPerDay: Number(process.env.TRYFIRST_PUBLIC_MAX_PER_DAY ?? 30),
+  },
+  // No key, from the home page form: real public npm packages that passed checkNpmPackage.
+  // Counts new runs only; a reused result costs nothing.
+  public_npm: {
+    maxRunning: Number(process.env.TRYFIRST_PUBLIC_NPM_MAX_RUNNING ?? 1),
+    maxPerDay: Number(process.env.TRYFIRST_PUBLIC_NPM_MAX_PER_DAY ?? 10),
   },
   // A run that has not finished after this long is failed: the function that ran it is gone
   // (Vercel's maxDuration for the route is 300 s).
@@ -42,13 +48,16 @@ export function approvalUrl(origin: string, id: string) {
   return `${origin}/checks/${id}`;
 }
 
-export async function checkServer(args: { pkg: string; version: string; hasKey: boolean; origin: string; recheck?: boolean }): Promise<{ check: CheckRow; reused: boolean; startBackground: boolean }> {
+export type Pool = "key" | "public" | "public_npm";
+
+// publicNpm: the caller (the home page form) already ran checkNpmPackage on this exact version.
+export async function checkServer(args: { pkg: string; version: string; hasKey: boolean; origin: string; recheck?: boolean; publicNpm?: boolean }): Promise<{ check: CheckRow; reused: boolean; startBackground: boolean }> {
   const { pkg, version } = args;
   validate(pkg, version);
   const isFixture = pkg.startsWith(FIXTURE_SCOPE);
   if (isFixture) {
     if (!getFixture(pkg, version)) throw new ToolError(`Unknown built-in test server. Available: ${listFixtures().join(", ")}`);
-  } else if (!args.hasKey) {
+  } else if (!args.hasKey && !args.publicNpm) {
     throw new ToolError("Checking a real npm package needs a valid TRYFIRST_API_KEY header. Without a key, only the built-in test servers can be checked: " + listFixtures().join(", "));
   }
 
@@ -67,14 +76,14 @@ export async function checkServer(args: { pkg: string; version: string; hasKey: 
     }
   }
 
-  const pool = args.hasKey ? "key" : "public";
+  const pool: Pool = args.hasKey ? "key" : isFixture ? "public" : "public_npm";
   const lim = LIMITS[pool];
   const claim = await db.claimCheck({
     pkg, version, source: isFixture ? "fixture" : "npm", requestedBy: pool,
     maxRunning: lim.maxRunning, maxPerDay: lim.maxPerDay, staleSeconds: LIMITS.staleSeconds,
   });
   if (!claim.ok) {
-    const who = pool === "key" ? "keyed" : "public demo";
+    const who = pool === "key" ? "keyed" : pool === "public" ? "public demo" : "public npm";
     if (claim.reason === "busy") throw new ToolError(`Another ${who} check is running (limit: ${lim.maxRunning} at a time). Try again in about two minutes.`, "busy");
     if (claim.reason === "daily_limit") throw new ToolError(`The daily limit of ${lim.maxPerDay} ${who} checks is used up. It resets at 00:00 UTC.`, "daily_limit");
     throw new ToolError(`Could not start a check: ${claim.reason}`);

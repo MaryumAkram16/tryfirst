@@ -5,6 +5,7 @@ import { db, type CheckRow } from "@/lib/db";
 import { listFixtures } from "@/lib/fixtures";
 import { TURNCOAT_V2_CARD, TURNCOAT_V2_CHECK_ID } from "@/lib/landing-snapshot";
 import { LIMITS } from "@/lib/service";
+import NpmCheckForm from "./npm-check-form";
 import type { PermissionCard } from "@/lib/types";
 import { visible } from "@/lib/untrusted";
 import { runFixtureCheck } from "./actions";
@@ -218,12 +219,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <section id="demo">
         <div className="wrap">
           <p className="eyebrow">Live demo</p>
-          <h2>Run a real check on a built-in test server</h2>
-          <p className="lede">Each one is a small server we wrote to show one kind of problem. Clicking starts a real sandbox run.</p>
+          <h2>Run a real check</h2>
+          <p className="lede">Start with a built-in test server (each one shows one kind of problem), or check a public npm package of your own. Every click starts a real sandbox run.</p>
           <p className="demo-note">
             A check takes about 70 to 110 seconds, and the result page updates by itself. If the same server was checked in the last hour, that
-            result opens instead. This page can only check these servers. Limits: {LIMITS.public.maxRunning} at a time, {LIMITS.public.maxPerDay} per
-            day, separate from API-key checks.
+            result opens instead. Test-server limits: {LIMITS.public.maxRunning} at a time, {LIMITS.public.maxPerDay} per day, separate from
+            public npm checks and API-key checks.
           </p>
           {e && <div className="alert" role="status">{ERRORS[e] ?? ERRORS.error}</div>}
           <div className="grid3">
@@ -243,6 +244,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
               );
             })}
           </div>
+
+          <NpmCheckForm maxRunning={LIMITS.public_npm.maxRunning} maxPerDay={LIMITS.public_npm.maxPerDay} />
 
           <div className="h3row"><h3>Recent checks</h3><span className="muted-s">Newest first</span></div>
           {recentError ? <p className="muted-s">Could not load recent checks.</p> : recent.length === 0 ? <p className="muted-s">None yet.</p> : (
@@ -278,7 +281,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                 Then ask: &quot;Before connecting to @tryfirst-fixtures/turncoat 1.0.0, check it with TryFirst and tell me if it is approved.&quot;
               </p>
               <p className="muted-s">
-                Real npm packages need a <code>TRYFIRST_API_KEY</code> header ({LIMITS.key.maxRunning} at a time, {LIMITS.key.maxPerDay} per day).
+                Over MCP, real npm packages need a <code>TRYFIRST_API_KEY</code> header ({LIMITS.key.maxRunning} at a time, {LIMITS.key.maxPerDay} per day).
                 Endpoint: <code>{origin}/api/mcp</code>
               </p>
             </div>
@@ -331,7 +334,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <details className="q"><summary>What doesn&apos;t TryFirst catch?</summary><p>Reading an environment variable is invisible: a fake key is only caught when it shows up in output or traffic. Each tool is called once with simple inputs, so a server that waits, misbehaves on certain inputs, or detects the sandbox can hide. HTTPS contents are not readable, and only tools are probed, not prompts or resources.</p></details>
             <details className="q"><summary>Can my agent approve a server by itself?</summary><p>No. The four MCP tools can start checks, read reports and ask for the status. Approve and Block exist only on the web page, behind the admin passcode.</p></details>
             <details className="q"><summary>What happens when a server publishes a new version?</summary><p>The fingerprint covers the package, exact version, package integrity hash and the tool names, descriptions and schemas. Any change makes is_approved return changed, so the agent must not connect until a person decides on the new version.</p></details>
-            <details className="q"><summary>Which servers can it check?</summary><p>npm-published MCP servers that run over stdio with Node. This page checks only the built-in test servers. Real npm packages are checked over MCP with an API key. Python, Docker and remote HTTP servers are not supported yet.</p></details>
+            <details className="q"><summary>Which servers can it check?</summary><p>npm-published MCP servers that run over stdio with Node. This page runs the built-in test servers and any public npm package under 20 MB with a runnable entry ({LIMITS.public_npm.maxPerDay} new public runs per day). Over MCP, keyless clients get the test servers and API-key callers can check npm packages. Python, Docker and remote HTTP servers cannot be sandboxed this way.</p></details>
           </div>
         </div>
       </section>

@@ -183,6 +183,23 @@ body:has(.lp) > header.site { display: none; }
 .lp footer a:hover { color: var(--text); }
 
 /* Responsive */
+/* Check your own MCP server */
+.lp .own { margin-top: 40px; padding: 28px; border-radius: 16px; border: 1px solid rgba(124, 108, 255, .35);
+  background: linear-gradient(180deg, rgba(124, 108, 255, .08), rgba(124, 108, 255, .02)); }
+.lp .own-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lp .own-head h3 { margin: 0; font-size: 20px; }
+.lp .own-form { display: grid; grid-template-columns: 1fr 180px auto; gap: 12px; align-items: end; margin-top: 20px; }
+.lp .own-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--soft); font-weight: 600; }
+.lp .own-form input { font: inherit; font-size: 15px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text);
+  background: #0a0c12; border: 1px solid var(--line2); border-radius: 10px; padding: 11px 14px; min-width: 0; transition: border-color .2s, box-shadow .2s; }
+.lp .own-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 108, 255, .25); }
+.lp .own-form input::placeholder { color: #5b6072; }
+.lp .own-form .btn { justify-content: center; }
+.lp .own-form .btn[disabled] { opacity: .65; cursor: progress; transform: none; }
+.lp .own-suggest { margin-top: 10px; font-size: 14px; color: var(--soft); }
+.lp .linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.lp .own .alert { margin: 16px 0 0; overflow-wrap: anywhere; }
+.lp .own-rules { margin: 18px 0 0; padding-left: 18px; color: var(--dim); font-size: 13.5px; line-height: 1.7; }
 @media (max-width: 960px) {
   .lp .hero .wrap, .lp .connect { grid-template-columns: 1fr; }
   .lp .grid4, .lp .built { grid-template-columns: 1fr 1fr; }
@@ -200,6 +217,8 @@ body:has(.lp) > header.site { display: none; }
   .lp .tl-dot { margin: 0; grid-row: span 3; }
   .lp .wrap { padding: 0 18px; }
   .lp .h3row { flex-direction: column; gap: 4px; }
+  .lp .own { padding: 20px; }
+  .lp .own-form { grid-template-columns: 1fr; }
   .lp thead { display: none; }
   .lp table, .lp tbody { display: block; }
   .lp tbody tr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
