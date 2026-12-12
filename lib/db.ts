@@ -73,6 +73,13 @@ export const db = {
     const rows = await rest<CheckRow[]>("GET", `checks?package=eq.${enc(pkg)}&version=eq.${enc(version)}&status=in.(${statuses.join(",")})&order=created_at.desc&limit=1&select=*`);
     return rows[0] ?? null;
   },
+  async recentChecks(limit: number): Promise<CheckRow[]> {
+    return rest<CheckRow[]>("GET", `checks?order=created_at.desc&limit=${Math.min(100, Math.max(1, limit))}&select=id,package,version,source,status,requested_by,fingerprint,recommendation,created_at,finished_at`);
+  },
+  async insertDecision(d: { check_id: string; package: string; version: string; fingerprint: string; decision: "approve" | "block"; note?: string | null }): Promise<DecisionRow> {
+    const rows = await rest<DecisionRow[]>("POST", "decisions", d, "return=representation");
+    return rows[0];
+  },
   async decisionsFor(pkg: string): Promise<DecisionRow[]> {
     return rest<DecisionRow[]>("GET", `decisions?package=eq.${enc(pkg)}&order=decided_at.desc&select=*`);
   },

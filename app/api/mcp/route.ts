@@ -31,7 +31,8 @@ const handler = createMcpHandler((server) => {
     description:
       "Start a sandboxed check of an npm-published MCP server (stdio) at an exact version. Returns at once with a check ID and the approval page link; " +
       "the check runs in the background (about 70-110 s), so poll get_report. Built-in test servers (@tryfirst-fixtures/*) need no key; real npm packages need a TRYFIRST_API_KEY header. " +
-      "Limits: 1 check at a time, 20 per day. This tool cannot approve anything.",
+      "Limits: with a key, 1 check at a time and 20 per day; without a key (fixtures only), a separate 1 at a time and 30 per day. " +
+      "A finished check of the same exact version is reused (fixtures: 1 hour, npm: 24 hours). This tool cannot approve anything.",
     inputSchema: z.object(pkgArgs),
   }, async ({ package: pkg, version }, ctx) => {
     try {
