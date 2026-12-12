@@ -1,11 +1,11 @@
 #!/bin/bash
 # TryFirst sandbox setup. Runs as root once per check, before the probe.
-# Installs node and strace, creates the unprivileged probe user, cuts that user off
+# Installs Node 22 with npm and strace, creates the unprivileged probe user, cuts that user off
 # from the network (incl. the cloud metadata address) and redirects its DNS and TCP
 # to the local fake network in sink.js.
 set -euo pipefail
 command -v node >/dev/null && command -v strace >/dev/null && command -v iptables >/dev/null || \
-  dnf install -y -q nodejs strace iptables-nft >/dev/null 2>&1
+  dnf install -y -q nodejs22 nodejs22-npm strace iptables-nft >/dev/null 2>&1
 id tfprobe >/dev/null 2>&1 || useradd -m -s /bin/bash tfprobe
 U=$(id -u tfprobe)
 # Filter: the probe user may reach loopback addresses only (which is where the NAT rules
