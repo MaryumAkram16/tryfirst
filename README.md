@@ -98,6 +98,12 @@ on Vercel (`after()`, inside the function's 300 s limit), and `get_report` is po
 | `is_approved(package, version)` | `approved`, `blocked`, `pending` or `changed`, with an explanation the agent can follow. |
 | `find_alternatives(need)` | Searches the Wellknown index for MCP servers that do a similar job. The results are marked as untrusted and unchecked. |
 
+`get_report` and `is_approved` start with three fields an agent can pass on to its user:
+`summary` (one line), `reason` (two or three plain sentences) and `card_url`. The summary and reason are written
+by fixed code from the findings. They never quote text chosen by the checked server, so an agent can repeat them
+without passing on untrusted text. While a check runs, `get_report` also gives `current_step`, the step the sandbox
+run last reported.
+
 None of them can approve. Approve and Block exist only on the passcode-protected web page.
 
 ## Connect an agent

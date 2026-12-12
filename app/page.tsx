@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { db, type CheckRow } from "@/lib/db";
 import { listFixtures } from "@/lib/fixtures";
 import { TURNCOAT_V2_CARD, TURNCOAT_V2_CHECK_ID } from "@/lib/landing-snapshot";
-import { LIMITS } from "@/lib/service";
+import { dailyReset, limitMessage, LIMITS, runsLeft } from "@/lib/service";
 import NpmCheckForm from "./npm-check-form";
 import type { PermissionCard } from "@/lib/types";
 import { visible } from "@/lib/untrusted";
@@ -30,8 +30,6 @@ const ABOUT: Record<string, string> = {
 };
 
 const ERRORS: Record<string, string> = {
-  busy: "Another public demo check is running right now (1 at a time). Try again in about two minutes.",
-  daily_limit: `The public demo limit of ${LIMITS.public.maxPerDay} checks per day is used up. It resets at 00:00 UTC.`,
   unknown: "Only the built-in test servers can be checked from this page.",
   invalid: "That check could not be started.",
   error: "Something went wrong while starting the check. Nothing was started.",
@@ -131,6 +129,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     recent = r;
     if (v2?.card) { heroCard = v2.card; heroId = v2.id; }
   } catch { recentError = true; }
+  const [leftFixture, leftNpm] = await Promise.all([runsLeft("public"), runsLeft("public_npm")]);
+  const reset = dailyReset();
+  const errorText = e === "busy" || e === "daily_limit" ? await limitMessage("public", e) : e ? ERRORS[e] ?? ERRORS.error : null;
 
   const addCmd = `claude mcp add --transport http tryfirst ${origin}/api/mcp`;
 
@@ -150,6 +151,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </div>
       </header>
 
+      <main id="main">
       {/* 2. Hero */}
       <section className="hero" id="top">
         <div className="wrap">
@@ -225,8 +227,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             A check takes about 70 to 110 seconds, and the result page updates by itself. If the same server was checked in the last hour, that
             result opens instead. Test-server limits: {LIMITS.public.maxRunning} at a time, {LIMITS.public.maxPerDay} per day, separate from
             public npm checks and API-key checks.
+            {leftFixture && <> <strong className="left">{leftFixture.left} of {leftFixture.max} test-server runs left today</strong> (resets at 00:00 UTC, in {reset.inText}).</>}
           </p>
-          {e && <div className="alert" role="status">{ERRORS[e] ?? ERRORS.error}</div>}
+          {errorText && <div className="alert" role="alert">{errorText}</div>}
           <div className="grid3">
             {fixtures.map((f) => {
               const at = f.lastIndexOf("@");
@@ -238,14 +241,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                   <p>{ABOUT[`${name}@${version}`] ?? ABOUT[name]}</p>
                   <form action={runFixtureCheck}>
                     <input type="hidden" name="fixture" value={f} />
-                    <button className="btn primary small" type="submit">Run check</button>
+                    <button className="btn primary small" type="submit" aria-label={`Run check on ${name} ${version}`}>Run check</button>
                   </form>
                 </div>
               );
             })}
           </div>
 
-          <NpmCheckForm maxRunning={LIMITS.public_npm.maxRunning} maxPerDay={LIMITS.public_npm.maxPerDay} />
+          <NpmCheckForm maxRunning={LIMITS.public_npm.maxRunning} maxPerDay={LIMITS.public_npm.maxPerDay}
+            left={leftNpm?.left ?? null} resetIn={reset.inText} />
 
           <div className="h3row"><h3>Recent checks</h3><span className="muted-s">Newest first</span></div>
           {recentError ? <p className="muted-s">Could not load recent checks.</p> : recent.length === 0 ? <p className="muted-s">None yet.</p> : (
@@ -338,6 +342,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           </div>
         </div>
       </section>
+
+      </main>
 
       {/* 11. Footer */}
       <footer>

@@ -44,6 +44,9 @@ export interface Finding {
 
 export interface Claim { tool: string; description: string }
 
+// What happened when the probe called one tool. "unknown": an older card that did not record it.
+export interface CallOutcome { tool: string; outcome: "answered" | "timeout" | "error" | "not called" | "unknown"; error?: string }
+
 export type Recommendation = "BLOCK recommended" | "Review warnings" | "No issues observed" | "Check incomplete";
 
 export interface PermissionCard {
@@ -63,4 +66,6 @@ export interface PermissionCard {
   findings: Finding[];
   notTested: string[];
   incomplete: string[];
+  // Added after the first cards were stored, so older cards do not have it (see toolCalls()).
+  calls?: CallOutcome[];
 }

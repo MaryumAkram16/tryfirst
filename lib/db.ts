@@ -53,6 +53,13 @@ async function rest<T>(method: string, pathAndQuery: string, body?: unknown, pre
 const enc = encodeURIComponent;
 
 export const db = {
+  // New runs started today (UTC) in one pool; claim_check counts the same way.
+  async countToday(pool: CheckRow["requested_by"]): Promise<number> {
+    const d = new Date();
+    const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
+    const rows = await rest<{ id: string }[]>("GET", `checks?requested_by=eq.${enc(pool)}&created_at=gte.${enc(midnight)}&select=id&limit=1000`);
+    return rows.length;
+  },
   async claimCheck(args: { pkg: string; version: string; source: "fixture" | "npm"; requestedBy: "public" | "key" | "public_npm"; maxRunning: number; maxPerDay: number; staleSeconds: number }) {
     return rest<{ ok: boolean; id?: string; reason?: string; running?: number; today?: number }>("POST", "rpc/claim_check", {
       p_package: args.pkg, p_version: args.version, p_source: args.source, p_requested_by: args.requestedBy,

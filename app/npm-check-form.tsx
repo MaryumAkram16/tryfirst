@@ -8,7 +8,7 @@ function Submit({ pending }: { pending: boolean }) {
   return <button className="btn primary" type="submit" disabled={pending}>{pending ? "Checking npm…" : "Check this version"}</button>;
 }
 
-export default function NpmCheckForm({ maxPerDay, maxRunning }: { maxPerDay: number; maxRunning: number }) {
+export default function NpmCheckForm({ maxPerDay, maxRunning, left, resetIn }: { maxPerDay: number; maxRunning: number; left: number | null; resetIn: string }) {
   const [state, action, pending] = useActionState<NpmFormState, FormData>(runNpmCheck, {});
   const [name, setName] = useState("");
   const [version, setVersion] = useState("");
@@ -30,6 +30,7 @@ export default function NpmCheckForm({ maxPerDay, maxRunning }: { maxPerDay: num
       <div className="own-head">
         <h3>Check your own MCP server</h3>
         <span className="badge b-blue">Public npm packages</span>
+        {left !== null && <span className="own-left">{left} of {maxPerDay} runs left today · resets in {resetIn}</span>}
       </div>
       <p className="muted-s">
         Any public npm package that runs as an MCP server over stdio. Give the exact version: the result and any approval are
@@ -50,12 +51,12 @@ export default function NpmCheckForm({ maxPerDay, maxRunning }: { maxPerDay: num
         <Submit pending={pending} />
       </form>
       {suggestion && version.trim() !== suggestion && (
-        <div className="own-suggest">
+        <div className="own-suggest" aria-live="polite">
           Latest on npm: <code>{suggestion}</code>{" "}
           <button type="button" className="linkish" onClick={() => setVersion(suggestion)}>Use {suggestion}</button>
         </div>
       )}
-      {state.error && <div className="alert" role="alert">{state.error}</div>}
+      <div aria-live="polite">{state.error && <div className="alert" role="alert">{state.error}</div>}</div>
       <ul className="own-rules">
         <li>Must exist on npm, as an exact version, under 20 MB unpacked, with a <code>bin</code> or <code>main</code> entry, and look like an MCP server: a dependency in the <code>@modelcontextprotocol</code> scope, or &quot;mcp&quot; in its name or keywords.</li>
         <li>{maxRunning} public npm check at a time, {maxPerDay} new runs per day (UTC), separate from the test servers above.</li>
