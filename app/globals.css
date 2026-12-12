@@ -1,4 +1,4 @@
-:root { --fg: #1a1a1a; --muted: #5f6368; --line: #e3e3e3; --bg: #fafafa; --card: #fff;
+:root { --fg: #1a1a1a; --muted: #555a5f; --line: #e3e3e3; --bg: #fafafa; --card: #fff;
   --red: #b3261e; --red-bg: #fdecea; --amber: #8a5a00; --amber-bg: #fff4dc; --blue: #1f4e8c; --blue-bg: #e8f0fb;
   --gray-bg: #f0f0f0; --green: #1e6b34; --green-bg: #e6f4ea; }
 * { box-sizing: border-box; }
@@ -57,3 +57,31 @@ th { color: var(--muted); font-weight: 600; border-top: 0; }
 .fixture form { margin-top: auto; }
 details summary { cursor: pointer; color: var(--muted); }
 pre.cmd { background: #1f1f1f; color: #f1f1f1; padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+
+/* Polish: summary, progress, severity, evidence, focus, a11y */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 8px; top: -48px; background: #fff; color: var(--fg); padding: 8px 12px; border-radius: 8px; z-index: 100; font-weight: 600; }
+.skip:focus { top: 8px; }
+:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; border-radius: 4px; }
+p.summary { font-size: 17px; margin: 6px 0 8px; color: var(--fg); }
+ol.progress { list-style: none; padding: 0; margin: 14px 0 4px; }
+ol.progress .step { display: flex; gap: 12px; padding: 8px 0; }
+ol.progress .step-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #9aa0a6; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; color: #fff; margin-top: 1px; }
+ol.progress .step.done .step-dot { background: var(--green); border-color: var(--green); }
+ol.progress .step.active .step-dot { border-color: var(--blue); border-top-color: transparent; animation: tf-spin 1s linear infinite; }
+ol.progress .step.waiting { color: #5f6368; }
+ol.progress .step-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; }
+ol.progress .step-time { font-size: 14px; color: #4a4f55; }
+ol.progress .step-detail { flex-basis: 100%; font-size: 14px; color: #4a4f55; }
+@keyframes tf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { ol.progress .step.active .step-dot { animation: none; border-top-color: var(--blue); } }
+.finding-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sev { flex: none; }
+.sev-block { color: var(--red); }
+.sev-warn { color: #b07d00; }
+.sev-info { color: #6b7075; }
+details.evidence { margin-top: 6px; }
+details.evidence summary, details summary { color: #3c4043; font-size: 14px; font-weight: 600; }
+table.calls td { vertical-align: middle; }
+input[type=password]:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }

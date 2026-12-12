@@ -32,11 +32,18 @@ export interface CheckResult {
 
 const sh1 = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
-export async function runCheck(source: Source, opts: { log?: (m: string) => void; slug?: string } = {}): Promise<CheckResult> {
+// Progress marks, in order. Each is set (ms since start) when that step has finished; onProgress
+// gets the timings so far after every mark, so a caller can show real progress while it runs.
+export const PROGRESS_MARKS = ["sandbox_ready", "setup_done", "package_ready", "secrets_planted", "probe_done", "collected", "total"] as const;
+
+export async function runCheck(source: Source, opts: { log?: (m: string) => void; slug?: string; onProgress?: (timings: Record<string, number>) => void } = {}): Promise<CheckResult> {
   const log = opts.log ?? (() => {});
   const t0 = Date.now();
   const timings: Record<string, number> = {};
-  const mark = (k: string) => { timings[k] = Date.now() - t0; };
+  const mark = (k: string) => {
+    timings[k] = Date.now() - t0;
+    try { opts.onProgress?.({ ...timings }); } catch { /* progress is best effort */ }
+  };
   const canaries = makeCanaries();
   const incomplete: string[] = [];
   let pkg = source.kind === "npm" ? source.name : "", version = source.kind === "npm" ? source.version : "";
@@ -110,6 +117,7 @@ export async function runCheck(source: Source, opts: { log?: (m: string) => void
     }
     await sbx.exec(`chown -R tfprobe:tfprobe ${HOME} && chmod 600 ${HOME}/.config/gh/hosts.yml ${HOME}/.aws/credentials`);
     const envArgs = Object.entries(canaries.env).map(([k, v]) => `${k}=${sh1(v)}`).join(" ");
+    mark("secrets_planted");
 
     // Run the probe as the unprivileged user under strace. The trace file is written by
     // strace as root, so the server cannot touch it.
@@ -156,6 +164,13 @@ export async function runCheck(source: Source, opts: { log?: (m: string) => void
     paths: { home: HOME, pkgDir: PKG_DIR, toolDir: TOOL_DIR },
     incomplete,
     installScriptsSkipped,
+  });
+  // Which tools answered, for the card (error text is redacted and clipped; it is still untrusted).
+  card.calls = (probe?.tools ?? []).map((t) => {
+    const c = probe!.calls.find((x) => x.name === t.name);
+    if (!c) return { tool: t.name, outcome: "not called" as const };
+    if (c.error === undefined) return { tool: t.name, outcome: "answered" as const };
+    return { tool: t.name, outcome: /timeout/i.test(c.error) ? "timeout" as const : "error" as const, error: redact(c.error, canaries.all).slice(0, 200) };
   });
   return {
     card,
