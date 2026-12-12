@@ -1,6 +1,6 @@
 // npm run bench: check every fixture in a real sandbox, compare with what we expect,
 // and write RESULTS.md, including anything missed or flagged by mistake.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { approvalStatus, type Decision } from "../lib/approval";
 import { runCheck, type CheckResult } from "../lib/check";
@@ -118,6 +118,9 @@ ${steps.join("\n")}
 
 ${[...CASES.map((c) => c.id), ...REAL.map((p) => `${p.name}@${p.version}`)].map((id) => `<details><summary>${id}: ${results.get(id)!.card.recommendation}</summary>\n\n${renderCardMarkdown(results.get(id)!.card)}\n\n</details>`).join("\n\n")}
 `;
-writeFileSync("RESULTS.md", md);
+// Keep the hand-written results from the live site (between the LIVE markers) across bench runs.
+const LIVE_RE = /<!-- LIVE:START -->[\s\S]*?<!-- LIVE:END -->/;
+const live = existsSync("RESULTS.md") ? LIVE_RE.exec(readFileSync("RESULTS.md", "utf8"))?.[0] : undefined;
+writeFileSync("RESULTS.md", live ? md.replace("\n## Missed, unexpected or incomplete", `\n${live}\n\n## Missed, unexpected or incomplete`) : md);
 console.error(`\n${pass}/${CASES.length} matched. Wrote RESULTS.md`);
 process.exit(pass === CASES.length ? 0 : 1);

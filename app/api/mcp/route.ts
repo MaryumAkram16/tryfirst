@@ -32,14 +32,17 @@ const handler = createMcpHandler((server) => {
       "Start a sandboxed check of an npm-published MCP server (stdio) at an exact version. Returns at once with a check ID and the approval page link; " +
       "the check runs in the background (about 70-110 s), so poll get_report. Built-in test servers (@tryfirst-fixtures/*) need no key; real npm packages need a TRYFIRST_API_KEY header. " +
       "Limits: with a key, 1 check at a time and 20 per day; without a key (fixtures only), a separate 1 at a time and 30 per day. " +
-      "A finished check of the same exact version is reused (fixtures: 1 hour, npm: 24 hours). This tool cannot approve anything.",
-    inputSchema: z.object(pkgArgs),
-  }, async ({ package: pkg, version }, ctx) => {
+      "A finished check of the same exact version is reused (fixtures: 1 hour, npm: 24 hours) unless recheck is true (key only). This tool cannot approve anything.",
+    inputSchema: z.object({
+      ...pkgArgs,
+      recheck: z.boolean().optional().describe("Start a new check even if a recent finished one exists. Needs the TRYFIRST_API_KEY header; counts toward the daily limit."),
+    }),
+  }, async ({ package: pkg, version, recheck }, ctx) => {
     try {
       const c = ctx as Ctx;
       const hasKey = keyIsValid(presentedKey(c.http?.req));
       const o = origin(c);
-      const r = await checkServer({ pkg, version, hasKey, origin: o });
+      const r = await checkServer({ pkg, version, hasKey, origin: o, recheck });
       if (r.startBackground) after(() => runQueuedCheck(r.check.id));
       return json({
         check_id: r.check.id,

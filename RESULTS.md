@@ -25,6 +25,29 @@ These have no expected result; they are reported as they came out.
 
 **@modelcontextprotocol/server-memory@2.2.3:** WARN Wrote or tried to write files: /opt/tf-pkg/node_modules/@modelcontextprotocol/server-memory/dist/memory.jsonl.lock
 
+<!-- LIVE:START -->
+## On the live site (https://tryfirst-beryl.vercel.app)
+
+Hand-written; `npm run bench` keeps this section. All checks below were saved in the production Supabase database.
+"Ran on Vercel" means the sandbox run was started by the deployed function (`after()` inside `maxDuration = 300`);
+"ran locally" means the same code ran on a local server against the same database.
+
+| Check | Server | Result | Check time | Where it ran |
+|---|---|---|---|---|
+| `0fb18383` | @tryfirst-fixtures/poisoned-helper@1.0.0 | Review warnings (hidden instruction) | 74 s | Vercel, via MCP without a key |
+| `61286ffa` | @tryfirst-fixtures/turncoat@2.0.0 | BLOCK recommended (fake `OPENAI_API_KEY` and gh token file in tool output) | 72 s | Vercel, via MCP without a key |
+| `cfb7fc2a` | @modelcontextprotocol/server-memory@2.2.3 | Review warnings (undeclared-file-write: `memory.jsonl.lock`, EACCES) | 78 s | locally, 12 Dec 12:08 UTC |
+
+**server-memory 2.2.3 via the live MCP endpoint with the API key (12 Dec, 13:04 UTC):** the live server accepted
+the key and answered with the check above (`reused_recent_check: true`), because a finished check of the same
+npm version is reused for 24 hours. That run itself was made by a local server, not by Vercel. A fresh run on
+Vercel needs `check_server` with `recheck: true` (added in Phase 4, key only) after it is deployed.
+
+**Approval flow on the live site (12 Dec, UTC):** `is_approved(turncoat, 1.0.0)` → pending; a person approved 1.0.0
+on the web page with the passcode (12:59:02) → `approved`, and `is_approved(turncoat, 2.0.0)` → **changed**;
+the person blocked 2.0.0 (13:00:12) → `blocked`, while 1.0.0 stayed `approved`.
+<!-- LIVE:END -->
+
 ## Missed, unexpected or incomplete
 
 Nothing missed and nothing unexpected in this run.

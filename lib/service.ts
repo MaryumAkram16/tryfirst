@@ -42,7 +42,7 @@ export function approvalUrl(origin: string, id: string) {
   return `${origin}/checks/${id}`;
 }
 
-export async function checkServer(args: { pkg: string; version: string; hasKey: boolean; origin: string }): Promise<{ check: CheckRow; reused: boolean; startBackground: boolean }> {
+export async function checkServer(args: { pkg: string; version: string; hasKey: boolean; origin: string; recheck?: boolean }): Promise<{ check: CheckRow; reused: boolean; startBackground: boolean }> {
   const { pkg, version } = args;
   validate(pkg, version);
   const isFixture = pkg.startsWith(FIXTURE_SCOPE);
@@ -55,10 +55,14 @@ export async function checkServer(args: { pkg: string; version: string; hasKey: 
   // Reuse a finished check of the same exact version (fixtures: last hour, npm: last 24 h), or one
   // that is still running, instead of starting a new sandbox.
   const reuseMs = (isFixture ? LIMITS.reuseHoursFixture : LIMITS.reuseHoursNpm) * 3600_000;
+  // recheck (API key only) skips reusing a finished check, but never starts a second run of a
+  // version that is already being checked.
+  const recheck = Boolean(args.recheck) && args.hasKey;
+  if (args.recheck && !args.hasKey) throw new ToolError("recheck needs a valid TRYFIRST_API_KEY header.");
   const recent = await db.latestCheck(pkg, version, ["done", "queued", "running"]);
   if (recent) {
     const age = Date.now() - Date.parse(recent.created_at);
-    if ((recent.status === "done" && age < reuseMs) || (recent.status !== "done" && age < LIMITS.staleSeconds * 1000)) {
+    if ((recent.status === "done" && age < reuseMs && !recheck) || (recent.status !== "done" && age < LIMITS.staleSeconds * 1000)) {
       return { check: recent, reused: true, startBackground: false };
     }
   }
