@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "wellknown": {
+      "type": "http",
+      "url": "https://wellknown.network/mcp"
+    }
+  }
+}
