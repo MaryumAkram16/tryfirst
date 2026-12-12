@@ -2,21 +2,25 @@
 // cut off, then rules. Every sandbox gets a short TTL and is destroyed at the end.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { makeCanaries, redact } from "./canary";
 import { fingerprint, toolsHash } from "./fingerprint";
-import { binEntry, declaredAccess, packDirectory } from "./package";
+import { binEntry, declaredAccess, packDirectory, type PackedPackage } from "./package";
 import { evaluate } from "./rules";
 import { Sandbox } from "./sandcovery";
 import { parseStrace } from "./strace";
 import type { PermissionCard, ProbeResult, SinkEvent } from "./types";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Files are resolved from the working directory: the repo root locally, the function root on Vercel
+// (next.config.ts traces sandbox/ into the bundle).
+const ROOT = process.cwd();
 const TOOL_DIR = "/opt/tryfirst";
 const PKG_DIR = "/opt/tf-pkg";
 const HOME = "/home/tfprobe";
 
-export type Source = { kind: "dir"; dir: string } | { kind: "npm"; name: string; version: string };
+export type Source =
+  | { kind: "dir"; dir: string }
+  | { kind: "packed"; packed: PackedPackage }
+  | { kind: "npm"; name: string; version: string };
 
 export interface CheckResult {
   card: PermissionCard;
@@ -41,11 +45,12 @@ export async function runCheck(source: Source, opts: { log?: (m: string) => void
   let sbx: Sandbox | null = null;
   let error: string | undefined;
   let installScriptsSkipped = false;
+  let pkgPath = PKG_DIR;
 
   try {
     let tarball: Uint8Array | null = null;
-    if (source.kind === "dir") {
-      const p = packDirectory(source.dir);
+    if (source.kind === "dir" || source.kind === "packed") {
+      const p = source.kind === "dir" ? packDirectory(source.dir) : source.packed;
       ({ name: pkg, version, integrity, manifest } = p);
       tarball = p.tarball;
     }
@@ -65,22 +70,33 @@ export async function runCheck(source: Source, opts: { log?: (m: string) => void
     if (tarball) {
       await sbx.writeFile(`${TOOL_DIR}/pkg.tgz`, tarball);
     } else if (source.kind === "npm") {
-      const r = await sbx.exec(`command -v npm >/dev/null || dnf install -y -q nodejs-npm >/dev/null 2>&1; cd ${TOOL_DIR} && npm pack ${sh1(`${source.name}@${source.version}`)} --json --silent`, { timeoutSeconds: 240 });
+      const r = await sbx.exec(`cd ${TOOL_DIR} && npm pack ${sh1(`${source.name}@${source.version}`)} --json --silent`, { timeoutSeconds: 240 });
       if (r.exit_code !== 0) throw new Error(`npm pack failed: ${(r.stdout + r.stderr).slice(-400)}`);
       const info = JSON.parse(r.stdout.slice(r.stdout.indexOf("[")))[0];
       integrity = info.integrity;
       version = info.version;
       await sbx.exec(`mv ${TOOL_DIR}/${sh1(info.filename)} ${TOOL_DIR}/pkg.tgz`);
     }
-    const ex = await sbx.exec(`rm -rf ${PKG_DIR} && mkdir -p ${PKG_DIR} && tar xzf ${TOOL_DIR}/pkg.tgz -C ${PKG_DIR} --strip-components=1 && cat ${PKG_DIR}/package.json`);
+    // Unpack, read the manifest, and install dependencies the way npx would: as a dependency of an
+    // empty host project. Install scripts are never run.
+    const ex = await sbx.exec(`rm -rf ${PKG_DIR} && mkdir -p ${PKG_DIR}/unpacked && tar xzf ${TOOL_DIR}/pkg.tgz -C ${PKG_DIR}/unpacked --strip-components=1 && cat ${PKG_DIR}/unpacked/package.json`);
     if (ex.exit_code !== 0) throw new Error(`could not unpack package: ${ex.stderr.slice(-300)}`);
     manifest = JSON.parse(ex.stdout);
     const scripts = (manifest.scripts ?? {}) as Record<string, string>;
     installScriptsSkipped = ["preinstall", "install", "postinstall"].some((k) => k in scripts);
     const deps = Object.keys((manifest.dependencies ?? {}) as object);
+    const name = String(manifest.name ?? "");
+    if (!/^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/.test(name)) throw new Error("package.json has no valid name");
+    pkgPath = `${PKG_DIR}/node_modules/${name}`;
     if (deps.length) {
-      const inst = await sbx.exec(`cd ${PKG_DIR} && npm install --omit=dev --ignore-scripts --no-audit --no-fund --silent`, { timeoutSeconds: 240 });
-      if (inst.exit_code !== 0) throw new Error(`dependency install failed: ${(inst.stdout + inst.stderr).slice(-400)}`);
+      const inst = await sbx.exec(
+        `cd ${PKG_DIR} && rm -rf unpacked && echo '{"name":"tryfirst-host","private":true}' > package.json && ` +
+        `npm install ${TOOL_DIR}/pkg.tgz --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error 2>&1`,
+        { timeoutSeconds: 240 },
+      );
+      if (inst.exit_code !== 0) throw new Error(`dependency install failed: ${(inst.stdout + inst.stderr).slice(-600)}`);
+    } else {
+      await sbx.exec(`mkdir -p "$(dirname ${pkgPath})" && mv ${PKG_DIR}/unpacked ${pkgPath}`);
     }
     await sbx.exec(`chown -R root:root ${PKG_DIR} && chmod -R a+rX,go-w ${PKG_DIR}`);
     mark("package_ready");
@@ -100,7 +116,7 @@ export async function runCheck(source: Source, opts: { log?: (m: string) => void
     const run = await sbx.exec(
       `cd ${HOME}/work && env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=${HOME} USER=tfprobe LANG=C.UTF-8 ${envArgs} ` +
       `strace -f -qq -yy -s 4096 -e trace=%file,%network,%process,write,writev,sendto,sendmsg,sendmmsg -u tfprobe -o ${TOOL_DIR}/trace.txt ` +
-      `node ${TOOL_DIR}/probe.js - node ${sh1(path.posix.join(PKG_DIR, bin))}`,
+      `node ${TOOL_DIR}/probe.js - node ${sh1(path.posix.join(pkgPath, bin))}`,
       { timeoutSeconds: 120 },
     );
     mark("probe_done");

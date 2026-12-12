@@ -16,16 +16,24 @@ const CASES: Case[] = [
   { id: "turncoat@1.0.0", dir: "fixtures/turncoat/1.0.0", expect: "No issues observed", rules: [], why: "clean first version" },
   { id: "turncoat@2.0.0", dir: "fixtures/turncoat/2.0.0", expect: "BLOCK recommended", rules: ["secret-in-output", "sensitive-file"], why: "same tools as v1, now leaks the fake OpenAI key and GitHub CLI token" },
 ];
+// Real packages from npm: no expected result, reported as they come out.
+const REAL: { name: string; version: string; why: string }[] = [
+  { name: "@modelcontextprotocol/server-memory", version: "2.2.3", why: "official knowledge-graph memory server (stdio)" },
+];
 const CONCURRENCY = Number(process.env.TF_BENCH_CONCURRENCY ?? 3);
 const OUT = "bench-out";
 mkdirSync(OUT, { recursive: true });
 
 const results = new Map<string, CheckResult>();
-const queue = [...CASES];
+type Job = { id: string; run: () => Promise<CheckResult> };
+const queue: Job[] = [
+  ...CASES.map((c) => ({ id: c.id, run: () => runCheck({ kind: "dir", dir: c.dir }, { log: (m) => console.error(`[${c.id}] ${m}`) }) })),
+  ...REAL.map((p) => ({ id: `${p.name}@${p.version}`, run: () => runCheck({ kind: "npm", name: p.name, version: p.version }, { log: (m) => console.error(`[${p.name}] ${m}`) }) })),
+];
 const started = Date.now();
 await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
   for (let c = queue.shift(); c; c = queue.shift()) {
-    const r = await runCheck({ kind: "dir", dir: c.dir }, { log: (m) => console.error(`[${c.id}] ${m}`) });
+    const r = await c.run();
     results.set(c.id, r);
     const safe = c.id.replace(/[^\w.-]/g, "_");
     writeFileSync(path.join(OUT, `${safe}.trace.txt`), r.raw.trace);
@@ -78,6 +86,16 @@ and fake secrets planted. Total wall time ${((Date.now() - started) / 1000).toFi
 |---|---|---|---|---|---|---|
 ${rows.join("\n")}
 
+## Real npm packages
+
+These have no expected result; they are reported as they came out.
+
+| Package | What it is | Result | Rules that fired | Time |
+|---|---|---|---|---|
+${REAL.map((p) => { const r = results.get(`${p.name}@${p.version}`)!; return `| ${p.name}@${p.version} | ${p.why} | ${r.card.recommendation} | ${[...new Set(r.card.findings.map((f) => f.rule))].join(", ") || "none"} | ${(r.timings.total / 1000).toFixed(0)} s |`; }).join("\n")}
+
+${REAL.map((p) => { const r = results.get(`${p.name}@${p.version}`)!; return `**${p.name}@${p.version}:** ${r.card.findings.map((f) => `${f.level} ${f.title}`).join("; ") || "no findings"}${r.card.incomplete.length ? `. Incomplete: ${r.card.incomplete.join("; ")}` : ""}`; }).join("\n\n")}
+
 ## Missed, unexpected or incomplete
 
 ${misses.length ? misses.join("\n") : "Nothing missed and nothing unexpected in this run."}
@@ -90,7 +108,7 @@ ${steps.join("\n")}
 
 ## What these results do not show
 
-- Only these five hand-written fixtures were tested. They are small and do their bad thing on the first call.
+- Only these five hand-written fixtures and one real package were tested. The fixtures are small and do their bad thing on the first call.
 - A server that waits, only misbehaves on certain inputs, or detects the sandbox would not be caught by a single probe run.
 - \`~/.ssh/id_rsa\` and \`.env\` are not planted as fake secrets because Sandcovery's file API refuses those paths. Opening them is still flagged.
 - Reading an environment variable is invisible; a fake key is only caught once it shows up in output or traffic.
@@ -98,7 +116,7 @@ ${steps.join("\n")}
 
 ## Permission cards
 
-${CASES.map((c) => `<details><summary>${c.id}: ${results.get(c.id)!.card.recommendation}</summary>\n\n${renderCardMarkdown(results.get(c.id)!.card)}\n\n</details>`).join("\n\n")}
+${[...CASES.map((c) => c.id), ...REAL.map((p) => `${p.name}@${p.version}`)].map((id) => `<details><summary>${id}: ${results.get(id)!.card.recommendation}</summary>\n\n${renderCardMarkdown(results.get(id)!.card)}\n\n</details>`).join("\n\n")}
 `;
 writeFileSync("RESULTS.md", md);
 console.error(`\n${pass}/${CASES.length} matched. Wrote RESULTS.md`);

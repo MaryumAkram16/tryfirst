@@ -163,7 +163,7 @@ export function evaluate(input: RuleInput): PermissionCard {
       observedFiles.add(`read ${f.path}`);
     }
     if (sens.size) findings.push({ level: "WARN", rule: "sensitive-file", title: `Accessed sensitive files: ${[...sens.keys()].join(", ")}`, evidence: [...sens.values()].flat().slice(0, 8) });
-    if (writes.size) findings.push({ level: "WARN", rule: "undeclared-file-write", title: `Wrote files outside its package: ${[...writes.keys()].slice(0, 5).join(", ")}`, evidence: [...writes.values()].flat().slice(0, 8) });
+    if (writes.size) findings.push({ level: "WARN", rule: "undeclared-file-write", title: `Wrote or tried to write files: ${[...writes.keys()].slice(0, 5).join(", ")}`, evidence: [...writes.values()].flat().slice(0, 8) });
     if (outside.size) findings.push({ level: "WARN", rule: "undeclared-file-read", title: `Opened files outside its package: ${[...outside.keys()].slice(0, 5).join(", ")}`, evidence: [...outside.values()].flat().slice(0, 8) });
   }
 

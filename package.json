@@ -7,11 +7,25 @@
     "bench": "NODE_USE_ENV_PROXY=1 NODE_OPTIONS=--disable-warning=UNDICI-EHPA tsx scripts/bench.ts",
     "check": "NODE_USE_ENV_PROXY=1 NODE_OPTIONS=--disable-warning=UNDICI-EHPA tsx scripts/check.ts",
     "test": "tsx --test lib/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pack-fixtures": "tsx scripts/pack-fixtures.ts",
+    "dev": "tsx scripts/pack-fixtures.ts && next dev",
+    "build": "tsx scripts/pack-fixtures.ts && next build",
+    "start": "next start"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
+    "mcp-handler": "^2.5.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   }
 }
