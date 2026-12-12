@@ -38,7 +38,7 @@ gets `pending`.
 
 ## Scene 2: check and approve 1.0.0 (0:40 to 1:20)
 **Show:**
-1. Click **Try the live demo** (or **Run a check** in the header). On the **turncoat 1.0.0** card, click **Run check**.
+1. Click **Try the live demo**. On the **turncoat 1.0.0** card, click **Run check**.
 2. The check page shows "Running in the sandbox…" and the five steps ticking off: Creating the sandbox, Installing
    the package, Planting fake secrets, Calling the tools, Analysing. Cut when the result appears.
 3. The blue banner **No issues observed**, with its one-paragraph summary.

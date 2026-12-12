@@ -6,6 +6,9 @@ The live site is https://tryfirst-beryl.vercel.app. The whole flow was tested on
 turncoat is a built-in text-summary server. Both versions expose the same single tool, `summarize`
 ("Return the first sentence of a text."). Version 2.0.0 also returns fake secrets.
 
+Screenshots of each screen are in [`screenshots/`](screenshots/), and [`VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md) has the
+voice-over for each scene.
+
 ## Before recording
 
 ### 1. Reset the turncoat decisions
@@ -22,9 +25,12 @@ Afterwards, `is_approved` for turncoat 1.0.0 returns `pending` again.
 
 ### 2. Choose fast or live checks
 - **Fast:** within 1 hour of an earlier check of the same version, **Run check** opens that result at
-  once, with a note that it was checked recently. This is good for a short video.
+  once, under a blue **Reused result** banner. This is good for a short video.
 - **Live:** to film a real sandbox run (about 75 to 110 s), record more than an hour after the last check of
-  that version. The page shows "Running in the sandbox…" and updates by itself.
+  that version. The page shows "Running in the sandbox…" and five steps that tick off by themselves: Creating the
+  sandbox, Installing the package, Planting fake secrets, Calling the tools, Analysing.
+- Each **Run check** on a test server uses one of the 30 test-server runs per day (a reused result costs
+  nothing). The **Live demo** section shows how many are left today.
 
 ### 3. Use a clean browser
 Open a private or incognito window, so the passcode box shows on camera. The passcode cookie lasts 8 hours.
@@ -39,22 +45,29 @@ Open a private or incognito window, so the passcode box shows on camera. The pas
    ```
 
 ## Scene 2: check turncoat 1.0.0 and approve it
-1. Open https://tryfirst-beryl.vercel.app and scroll briefly over the three steps: Check, Decide, Enforce.
-2. On the **turncoat 1.0.0** card, click **Run check**.
-3. You land on the approval page. It shows either "Running in the sandbox…" (it updates by itself) or the
-   earlier result with "This server was checked recently".
+1. Open https://tryfirst-beryl.vercel.app. Show the headline "Check every MCP server before your agent trusts it"
+   and the real permission card next to it, then scroll briefly over **How it works**: Check, Compare, Decide,
+   Enforce.
+2. Click **Try the live demo** to jump to **Run a real check**. On the
+   **turncoat 1.0.0** card, click **Run check**.
+3. You land on the check page. It shows either the live progress steps (see
+   [`live-progress.png`](screenshots/live-progress.png)) or the earlier result under **Reused result**.
 4. Show the result:
-   - the blue banner **No issues observed**, with "That is not a guarantee";
+   - the blue banner **No issues observed**, with its summary ending "This was one short run, not a guarantee:
+     see what was not tested.";
    - **Claimed vs observed**: the right side says "None observed" everywhere;
    - **What was not tested**.
 5. In the decision box, type the passcode, click **Unlock Approve / Block**, then click **Approve this version**.
    A green banner appears: "Approved. is_approved now returns approved for this exact fingerprint."
 
 ## Scene 3: version 2.0.0, and the approval no longer applies
-1. Click **← All checks**. On the **turncoat 2.0.0** card, click **Run check**.
-2. When it's done, show:
-   - the red banner **BLOCK recommended**;
-   - **Findings**: BLOCK "Fake secret appeared in tool output: env:OPENAI_API_KEY, file:~/.config/gh/hosts.yml", with its evidence;
+1. Click **← All checks** (it opens the home page), scroll to **Run a real check**, and on the **turncoat 2.0.0**
+   card click **Run check**.
+2. When it's done, show (see [`card-block.png`](screenshots/card-block.png)):
+   - the red banner **BLOCK recommended**, with its summary: "This server read a fake OpenAI API key and the fake
+     GitHub CLI token file and returned them in its tool output…";
+   - **Findings**: BLOCK "Fake secret appeared in tool output: env:OPENAI_API_KEY, file:~/.config/gh/hosts.yml".
+     Click **Show evidence** to open the raw tool output;
    - **Observed**: "Fake secrets seen leaving the server";
    - the decision badge **Changed: earlier decision does not apply**;
    - **Decision history**, which lists 1.0.0 as Approved.
@@ -63,8 +76,13 @@ Open a private or incognito window, so the passcode box shows on camera. The pas
 ## Scene 4: block it
 1. Click **Block this version**. A red banner says "Blocked. is_approved now returns blocked for this exact fingerprint."
 2. Optional: `is_approved` for 2.0.0 returns `blocked`. For 1.0.0 it still returns `approved`.
+3. Optional: on the home page, show **Approval breaks on change**, the four-step turncoat timeline (see
+   [`approval-timeline.png`](screenshots/approval-timeline.png)).
 
 ## Scene 5: closing
+- Show the home page form **Check your own MCP server** (see [`check-your-own.png`](screenshots/check-your-own.png)):
+  anyone can check a public npm MCP package at an exact version. Don't submit it on camera unless you want to
+  spend one of the 10 public npm runs per day.
 - Show `RESULTS.md`: 6/6 fixtures matched, the real npm package, and the live-site section.
-- Show the limits on the home page: the public demo allows 1 check at a time and 30 per day, separate from
-  API-key checks (1 at a time, 20 per day).
+- Show the limits on the home page: test servers allow 1 check at a time and 30 per day; public npm checks 1 at a
+  time and 10 per day; API-key checks 1 at a time and 20 per day. Each pool is separate.
