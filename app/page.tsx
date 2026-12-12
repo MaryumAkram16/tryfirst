@@ -255,7 +255,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           {recentError ? <p className="muted-s">Could not load recent checks.</p> : recent.length === 0 ? <p className="muted-s">None yet.</p> : (
             <div className="table-wrap" style={{ marginTop: 16 }}>
               <table>
-                <thead><tr><th>Server</th><th>Result</th><th>Started</th><th></th></tr></thead>
+                <thead><tr><th>Server</th><th>Result</th><th>Started</th><th><span className="sr-only">Card link</span></th></tr></thead>
                 <tbody>
                   {recent.map((c) => (
                     <tr key={c.id}>
@@ -285,7 +285,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                 Then ask: &quot;Before connecting to @tryfirst-fixtures/turncoat 1.0.0, check it with TryFirst and tell me if it is approved.&quot;
               </p>
               <p className="muted-s">
-                Over MCP, real npm packages need a <code>TRYFIRST_API_KEY</code> header ({LIMITS.key.maxRunning} at a time, {LIMITS.key.maxPerDay} per day).
+                Over MCP, real npm packages need a <code>TRYFIRST_API_KEY</code> header. API-key checks have their own limit
+                ({LIMITS.key.maxRunning} at a time, {LIMITS.key.maxPerDay} per day), separate from the public npm form on this page
+                ({LIMITS.public_npm.maxRunning} at a time, {LIMITS.public_npm.maxPerDay} per day) and from the test servers.
                 Endpoint: <code>{origin}/api/mcp</code>
               </p>
             </div>

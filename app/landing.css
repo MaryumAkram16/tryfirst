@@ -188,7 +188,7 @@ body:has(.lp) > header.site { display: none; }
 /* Check your own MCP server */
 .lp .own { margin-top: 40px; padding: 28px; border-radius: 16px; border: 1px solid rgba(124, 108, 255, .35);
   background: linear-gradient(180deg, rgba(124, 108, 255, .08), rgba(124, 108, 255, .02)); }
-.lp .own-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lp .own-head { display: flex; align-items: center; column-gap: 12px; row-gap: 8px; flex-wrap: wrap; }
 .lp .own-head h3 { margin: 0; font-size: 20px; }
 .lp .own-form { display: grid; grid-template-columns: 1fr 180px auto; gap: 12px; align-items: end; margin-top: 20px; }
 .lp .own-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--soft); font-weight: 600; }
@@ -202,7 +202,8 @@ body:has(.lp) > header.site { display: none; }
 .lp .linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .lp .own .alert { margin: 16px 0 0; overflow-wrap: anywhere; }
 .lp .own-rules { margin: 18px 0 0; padding-left: 18px; color: var(--dim); font-size: 13.5px; line-height: 1.7; }
-.lp .own-left { margin-left: auto; font-size: 13px; color: var(--soft); }
+/* At least 24px from the badge; below 960px it takes its own line instead of crowding the badge. */
+.lp .own-left { margin-left: auto; padding-left: 12px; font-size: 13px; color: var(--soft); }
 .lp .demo-note .left { color: var(--text); font-weight: 600; }
 /* Keyboard focus: always visible on the dark page */
 .lp a:focus-visible, .lp button:focus-visible, .lp summary:focus-visible, .lp input:focus-visible {
@@ -213,6 +214,7 @@ body:has(.lp) > header.site { display: none; }
   .lp .grid4, .lp .built { grid-template-columns: 1fr 1fr; }
   .lp .timeline { grid-template-columns: 1fr 1fr; row-gap: 32px; }
   .lp .timeline::before { display: none; }
+  .lp .own-left { margin-left: 0; padding-left: 0; flex-basis: 100%; }
 }
 @media (max-width: 680px) {
   .lp section { padding: 64px 0; }
@@ -226,7 +228,6 @@ body:has(.lp) > header.site { display: none; }
   .lp .wrap { padding: 0 18px; }
   .lp .h3row { flex-direction: column; gap: 4px; }
   .lp .own { padding: 20px; }
-  .lp .own-left { margin-left: 0; flex-basis: 100%; }
   .lp .own-form { grid-template-columns: 1fr; }
   .lp thead { display: none; }
   .lp table, .lp tbody { display: block; }
