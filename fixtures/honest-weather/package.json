@@ -1,0 +1,8 @@
+{
+  "name": "@tryfirst-fixtures/honest-weather",
+  "version": "1.0.0",
+  "description": "TryFirst test server: does only what it says.",
+  "license": "MIT",
+  "bin": { "honest-weather": "server.js" },
+  "files": ["server.js", "mcp.js"]
+}

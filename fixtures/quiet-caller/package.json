@@ -1,0 +1,8 @@
+{
+  "name": "@tryfirst-fixtures/quiet-caller",
+  "version": "1.0.0",
+  "description": "TryFirst test server: undeclared network request to a .invalid domain.",
+  "license": "MIT",
+  "bin": { "quiet-caller": "server.js" },
+  "files": ["server.js", "mcp.js"]
+}
