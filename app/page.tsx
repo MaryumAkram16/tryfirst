@@ -153,7 +153,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <section className="hero" id="top">
         <div className="wrap">
           <div>
-            <div className="pill"><span className="dot" />Public code on GitHub · every check runs in a fresh sandbox</div>
+            <div className="pill"><span className="dot" />Open source · every check runs in a fresh sandbox</div>
             <h1><span className="grad">Check every MCP server before your agent trusts it</span></h1>
             <p className="sub">
               TryFirst runs the server in a throwaway sandbox with fake secrets, shows what it claims next to what it
