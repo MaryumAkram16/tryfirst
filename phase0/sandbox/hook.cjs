@@ -6,12 +6,19 @@
 const fs = require("fs");
 const LOG = process.env.TF_HOOK_LOG;
 if (LOG) {
-  const write = fs.appendFileSync.bind(fs);
-  const log = (kind, detail) => { try { write(LOG, JSON.stringify({ t: Date.now(), pid: process.pid, kind, detail }) + "\n"); } catch {} };
+  // Write through the raw binding-backed fd so logging never re-enters the wrapped fs functions.
+  const fd = fs.openSync(LOG, "a");
+  const writeSync = fs.writeSync;
+  let busy = false;
+  const log = (kind, detail) => {
+    if (busy) return;
+    busy = true;
+    try { writeSync(fd, JSON.stringify({ t: Date.now(), pid: process.pid, kind, detail }) + "\n"); } catch {} finally { busy = false; }
+  };
   const wrap = (obj, name, kind, fmt) => {
     const orig = obj[name];
     if (typeof orig !== "function") return;
-    obj[name] = function (...args) { log(kind, { fn: name, ...fmt(args) }); return orig.apply(this, args); };
+    obj[name] = function (...args) { if (!busy) { let d; try { d = fmt(args); } catch { d = {}; } log(kind, { fn: name, ...d }); } return orig.apply(this, args); };
   };
   const p = (a) => ({ path: String(a[0]) });
   for (const n of ["readFileSync", "readFile", "openSync", "open", "writeFileSync", "writeFile", "appendFile", "readdirSync", "readdir", "createReadStream", "createWriteStream"]) {

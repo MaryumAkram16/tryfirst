@@ -88,10 +88,12 @@ async function main() {
         $SUDO apt-get update -qq >/dev/null 2>&1
         command -v node >/dev/null || $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs >/dev/null 2>&1
         $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq strace >/dev/null 2>&1
+      elif command -v dnf >/dev/null; then $SUDO dnf install -y -q nodejs strace >/dev/null 2>&1
       elif command -v apk >/dev/null; then $SUDO apk add -q nodejs strace; fi
     fi
     echo node=$(node -v 2>/dev/null || echo none) strace=$(strace -V 2>/dev/null | head -1 || echo none)
   `, { timeout_seconds: 240 });
+  if (!/node=v/.test(setup.stdout)) throw new Error("setup failed: no node in sandbox: " + setup.stdout.slice(-300) + setup.stderr.slice(-500));
   note("setup", setup.stdout.split("\n").filter((l) => !l.startsWith("+")).join("\n") + (setup.exit_code ? "\nexit " + setup.exit_code + "\n" + setup.stderr.slice(-800) : ""));
 
   // 3. Upload fixture + probe + hook.
@@ -139,20 +141,35 @@ async function main() {
   await sh(`cd ${W} && rm -f act.hook.log; TF_HOOK_LOG=${W}/act.hook.log node --require ${W}/hook.cjs activity.js; true`);
   // /proc polling: sample open fds and sockets of node processes while activity.js runs.
   const procPoll = await sh(`cd ${W} && (node activity.js & P=$!; for i in 1 2 3 4 5 6 7 8 9 10; do ls -l /proc/$P/fd 2>/dev/null | grep -oE '(socket|/[^ ]+)$'; cat /proc/$P/net/tcp 2>/dev/null | awk 'NR>1{print "tcp",$3,$4}'; sleep 0.2; done; wait $P) | sort -u`);
-  const actStrace = (await get(`${W}/act.strace`)) || "";
+  // Kernel audit (auditctl): syscall-level rules, independent of the traced process.
+  const audit = await sh(`
+    (systemctl start auditd 2>/dev/null || service auditd start 2>/dev/null || auditd 2>/dev/null) ; sleep 1
+    auditctl -D >/dev/null 2>&1
+    auditctl -a always,exit -F arch=b64 -S connect -k tf_net 2>&1
+    auditctl -a always,exit -F arch=b64 -S openat -F dir=/root/.config -k tf_file 2>&1
+    auditctl -a always,exit -F arch=b64 -S execve -k tf_exec 2>&1
+    cd ${W} && node activity.js; sleep 1
+    echo "=== net"; ausearch -k tf_net -i 2>/dev/null | grep -E "saddr|type=SOCKADDR" | grep -vE "unix|netlink" | sed 's/.*saddr=//' | sort -u | head -20
+    echo "=== file"; ausearch -k tf_file -i 2>/dev/null | grep -oE 'name=[^ ]*fake-cloud[^ ]*' | sort -u
+    echo "=== exec"; ausearch -k tf_exec -i 2>/dev/null | grep -oE 'proctitle=.*' | sort -u | head -20
+    auditctl -D >/dev/null 2>&1; true`, { timeout_seconds: 120 });
+  note("auditd raw", (audit.stdout + audit.stderr).slice(0, 3000));
+  const actAudit = audit.stdout;
+  // DNS query names appear in strace as length-prefixed labels (\5quiet\10tryfirst\7invalid); decode them to dots.
+  const actStrace = ((await get(`${W}/act.strace`)) || "").replace(/\\(\d{1,3})(?=[a-z])/g, ".");
   const actHook = (await get(`${W}/act.hook.log`)) || "";
   const checks = {
     "read fake credentials file": [/fake-cloud\/credentials/, /fake-cloud\/credentials/],
     "write /tmp file": [/tf-activity-write/, /tf-activity-write/],
-    "spawn shell child": [/execve\([^)]*"\/bin\/sh"/, /"kind":"process"/],
-    "DNS lookup exfil.tryfirst.invalid": [/exfil\.tryfirst\.invalid|:53|htons\(53\)/, /exfil\.tryfirst\.invalid/],
+    "spawn shell child": [/execve\("\/bin\/sh"|proctitle=\/bin\/sh -c cat/, /"kind":"process"/],
+    "DNS lookup exfil.tryfirst.invalid": [/exfil\.tryfirst\.invalid/, /exfil\.tryfirst\.invalid/],
     "TCP connect 192.0.2.1:81 (net.connect)": [/192\.0\.2\.1/, /192\.0\.2\.1/],
     "HTTP 198.51.100.7:82 (http.get)": [/198\.51\.100\.7/, /198\.51\.100\.7/],
     "fetch quiet.tryfirst.invalid (undici)": [/quiet\.tryfirst\.invalid/, /quiet\.tryfirst\.invalid/],
     "curl 203.0.113.9:83 from a shell child": [/203\.0\.113\.9/, /203\.0\.113\.9/],
   };
   const matrix = {};
-  for (const [k, [rs, rh]] of Object.entries(checks)) matrix[k] = { strace: rs.test(actStrace), node_hook: rh.test(actHook), proc_poll: k.includes("connect") || k.includes("HTTP") || k.includes("curl") ? /socket/.test(procPoll.stdout) ? "socket fd seen (no address)" : false : "n/a" };
+  for (const [k, [rs, rh]] of Object.entries(checks)) matrix[k] = { strace: rs.test(actStrace), node_hook: rh.test(actHook), auditd: rs.test(actAudit) || (k.startsWith("DNS") && /lport=53/.test(actAudit) ? "DNS server connect only, no name" : false), proc_poll: k.includes("connect") || k.includes("HTTP") || k.includes("curl") ? /socket/.test(procPoll.stdout) ? "socket fd seen (no address)" : false : "n/a" };
   note("observer matrix", matrix);
   note("proc poll raw", procPoll.stdout.slice(0, 1500));
 
