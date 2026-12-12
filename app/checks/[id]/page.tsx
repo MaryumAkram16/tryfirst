@@ -21,8 +21,17 @@ const MESSAGES: Record<string, [string, string]> = {
   "e=decision": ["red", "The decision was not saved. Only a finished check with a fingerprint can be approved or blocked."],
   "decided=approve": ["green", "Approved. is_approved now returns approved for this exact fingerprint."],
   "decided=block": ["red", "Blocked. is_approved now returns blocked for this exact fingerprint."],
-  "reused=1": ["blue", "This server was checked recently, so that result is shown instead of starting a new sandbox."],
 };
+
+// Shown on every card, whatever the result. Matches README "Limits".
+const CHECK_LIMITS = [
+  "Only npm packages that run as an MCP server over stdio with Node. Remote (URL) servers, Python and Docker are not checked.",
+  "One short run: the server starts, lists its tools and each tool is called once with simple inputs.",
+  "The network is cut off. DNS answers and HTTP replies are fake, and HTTPS contents are not readable.",
+  "Reading an environment variable is invisible. A fake key is caught only if it shows up in output or traffic.",
+  "Install scripts are not run. ~/.ssh/id_rsa and .env are not planted (opening those paths is still flagged).",
+  "A result of the same exact version is reused for 24 hours (1 hour for built-in test servers).",
+];
 
 function Untrusted({ text, max }: { text: unknown; max?: number }) {
   return <div className="untrusted">{visible(text, max)}</div>;
@@ -115,6 +124,8 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
   const rec = row.status === "failed" ? "Check incomplete" : row.recommendation;
   const recStyle = REC_STYLE[rec ?? ""] ?? REC_STYLE["Check incomplete"];
   const msgs = Object.entries(sp).map(([k, v]) => MESSAGES[`${k}=${v}`]).filter(Boolean);
+  const reused = sp.reused === "1";
+  const reuseHours = row.source === "fixture" ? 1 : 24;
   const canDecide = row.status === "done" && !!row.fingerprint && !!card;
   const otherDecisions = decisions.filter((d) => d.fingerprint !== row.fingerprint);
 
@@ -126,6 +137,14 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
       <div className="small muted">Check {row.id} · started {ago(row.created_at)} · {row.source === "fixture" ? "built-in test server" : "npm package"}</div>
 
       {msgs.map(([color, text], i) => <div key={i} className={`banner ${color}`}>{text}</div>)}
+      {reused && (
+        <div className="banner blue">
+          <strong>Reused result.</strong>{" "}
+          {active
+            ? <>This exact version was already being checked (started {ago(row.created_at)}), so no second sandbox was started.</>
+            : <>This exact version finished a check {ago(row.finished_at ?? row.created_at)}, so that result is shown instead of starting a new sandbox. Results are reused for {reuseHours} {reuseHours === 1 ? "hour" : "hours"}.</>}
+        </div>
+      )}
 
       {active ? (
         <div className="banner gray">
@@ -142,8 +161,16 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
 
       {newerCheckId && <div className="banner blue">A newer check of this exact version exists: <a href={`/checks/${newerCheckId}`}>open it</a>. <code>is_approved</code> uses the newest finished check.</div>}
 
+      {!canDecide && (
+        <div className="small muted" style={{ marginTop: 12 }}>Only the owner of this TryFirst instance can approve or block. Anyone can run a check and read this card.</div>
+      )}
+
       {canDecide && (
         <div className="box" style={{ marginTop: 16 }}>
+          <div className="banner gray small" style={{ marginTop: 0, marginBottom: 12 }}>
+            <strong>Only the owner of this TryFirst instance can approve.</strong> Anyone can run a check and read this card; Approve and Block need the
+            owner&apos;s passcode. No MCP tool can approve.
+          </div>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <div>
               <div className="tag">Decision for this exact fingerprint</div>
@@ -175,7 +202,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
                 <input type="hidden" name="check_id" value={row.id} />
                 <input type="password" name="passcode" placeholder="Admin passcode" autoComplete="current-password" required />
                 <button type="submit">Unlock Approve / Block</button>
-                <span className="small muted">Only a person with the passcode can decide. No MCP tool can approve.</span>
+                <span className="small muted">For the owner of this instance.</span>
               </form>
             )}
           </div>
@@ -183,6 +210,16 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
       )}
 
       {card ? <Card card={card} /> : !active && <p className="muted">No permission card: the check did not get far enough to observe the server. A failed check is never treated as passed.</p>}
+
+      {!card && !active && (
+        <>
+          <h2>What was not tested</h2>
+          <p className="small muted">This check produced no card, so nothing about the server counts as tested.</p>
+        </>
+      )}
+
+      <h2>Limits of every check</h2>
+      <ul className="small">{CHECK_LIMITS.map((n, i) => <li key={i}>{n}</li>)}</ul>
 
       {(otherDecisions.length > 0 || decisionForThis) && (
         <>
@@ -209,7 +246,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
         <summary>Technical details</summary>
         <div className="small" style={{ marginTop: 8 }}>
           <div>Fingerprint: <code>{row.fingerprint ?? "none"}</code></div>
-          <div>Status: {row.status} · requested by: {row.requested_by === "key" ? "API key" : "public demo"}</div>
+          <div>Status: {row.status} · requested by: {row.requested_by === "key" ? "API key" : row.requested_by === "public_npm" ? "public npm form" : "public demo"}</div>
           {row.timings && <div>Timings (ms): <code>{JSON.stringify(row.timings)}</code></div>}
           <div>MCP: <code>get_report</code> with check_id <code>{row.id}</code></div>
         </div>
