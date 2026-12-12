@@ -14,6 +14,8 @@ body:has(.lp) > header.site { display: none; }
   -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 .lp * { box-sizing: border-box; }
+/* The landing sections sit in <main id="main"> (skip-link target); undo the card pages' main column. */
+.lp main { max-width: none; margin: 0; padding: 0; }
 .lp a { color: inherit; text-decoration: none; }
 .lp code, .lp .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; word-break: normal; }
 .lp .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
