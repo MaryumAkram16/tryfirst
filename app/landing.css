@@ -11,7 +11,7 @@ body:has(.lp) > header.site { display: none; }
   --green: #4fd1a1; --green-bg: rgba(79, 209, 161, .12); --blue: #7fb2ff; --blue-bg: rgba(127, 178, 255, .12);
   color: var(--text); background: var(--bg);
   font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 .lp * { box-sizing: border-box; }
 /* The landing sections sit in <main id="main"> (skip-link target); undo the card pages' main column. */
