@@ -70,8 +70,11 @@ Open a private or incognito window, so the passcode box shows on camera. The pas
      Click **Show evidence** to open the raw tool output;
    - **Observed**: "Fake secrets seen leaving the server";
    - the decision badge **Changed: earlier decision does not apply**;
-   - **Decision history**, which lists 1.0.0 as Approved.
-3. Optional: from the terminal, `is_approved` for 2.0.0 returns `changed`.
+   - **Decision history**, which lists 1.0.0 as Approved;
+   - **What changed since 1.0.0 (approved)** (see [`version-diff.png`](screenshots/version-diff.png)): the fake
+     secrets, findings and file read that are new in 2.0.0, each marked **+**.
+3. Optional: from the terminal, `is_approved` for 2.0.0 returns `changed`, and `compared_with` lists the same
+   differences.
 
 ## Scene 4: block it
 1. Click **Block this version**. A red banner says "Blocked. is_approved now returns blocked for this exact fingerprint."
@@ -79,7 +82,27 @@ Open a private or incognito window, so the passcode box shows on camera. The pas
 3. Optional: on the home page, show **Approval breaks on change**, the four-step turncoat timeline (see
    [`approval-timeline.png`](screenshots/approval-timeline.png)).
 
-## Scene 5: closing
+## Scene 5: prove it, and enforce it at launch
+1. On the 2.0.0 card, in the **Signed receipt** box, click **Verify it**. The verify page opens with the receipt
+   already loaded.
+2. Click **Verify signature**. A green banner says "Signature valid", with the fingerprint, "Check result: BLOCK
+   recommended" and "Person's decision: Blocked" (see [`verify-receipt.png`](screenshots/verify-receipt.png)).
+3. In the box, change `"decision": "block"` to `"decision": "approve"` and click **Verify signature** again. A red
+   banner says "Not valid".
+4. From the terminal, in a clone of the repository after `npm install`, run the guard on the blocked version:
+
+   ```bash
+   npx tsx scripts/tryfirst-guard.ts --package @tryfirst-fixtures/turncoat --version 2.0.0 -- node fixtures/turncoat/2.0.0/server.js
+   ```
+
+   It prints "@tryfirst-fixtures/turncoat 2.0.0 is blocked … Not starting it." and exits.
+5. Optional: run it for 1.0.0 with `node fixtures/turncoat/1.0.0/server.js`. It prints "approved … receipt
+   signature valid" and then waits for MCP messages on stdin; stop it with Ctrl+C.
+
+The receipt and guard need nothing reset: they read the current decisions. If you reset the turncoat decisions
+before recording, approve 1.0.0 and block 2.0.0 again before this scene.
+
+## Scene 6: closing
 - Show the home page form **Check your own MCP server** (see [`check-your-own.png`](screenshots/check-your-own.png)):
   anyone can check a public npm MCP package at an exact version. Don't submit it on camera unless you want to
   spend one of the 10 public npm runs per day.
