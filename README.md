@@ -77,6 +77,10 @@ did. Its signed receipt verifies in the browser; change `block` to `approve` and
 
 ## Architecture
 
+![TryFirst architecture: the agent calls the MCP tools on Vercel, each check runs in a fresh Sandcovery sandbox with fake secrets, a person approves or blocks, and tryfirst-guard verifies the signed receipt before starting a server](docs/screenshots/architecture.png)
+
+The same diagram as text:
+
 ```mermaid
 flowchart LR
   agent["AI agent (Claude Code or any MCP client)"]
