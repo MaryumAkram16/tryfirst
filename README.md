@@ -126,6 +126,34 @@ flowchart LR
 A check takes about 70 to 110 s. `check_server` returns at once with a check ID. The check runs in the background
 on Vercel (`after()`, inside the function's 300 s limit), and `get_report` is polled.
 
+## Trust you can check: receipts, version diffs and a runtime guard
+
+**Signed receipts.** Every check has a receipt at `/api/receipts/<check id>`: package, exact version, fingerprint,
+result, findings, the tools it served (name + description hash), what was not tested, and the person's decision.
+It is signed with Ed25519. Verify it in the browser at [`/verify`](https://tryfirst-beryl.vercel.app/verify) or
+offline with `npx tsx scripts/verify-receipt.ts <receipt.json|url> https://tryfirst-beryl.vercel.app/api/receipt-key`.
+Change one character (for example `block` to `approve`) and verification fails. The public key is at
+`/api/receipt-key`. The signing key is `TRYFIRST_SIGNING_KEY` if set, otherwise derived with HKDF from the
+Supabase service role key; it never leaves the server.
+
+**What changed between versions.** When a person decided on another version of the package, the card shows
+"What changed since <version>": new fake secrets leaving the server, new findings, files, network, DNS, processes,
+tools and declared access, line by line. `is_approved` returns the same list as `compared_with` when the answer is
+`changed` or `blocked`. For turncoat 2.0.0 it lists the fake OpenAI key and GitHub token file that 1.0.0 never touched.
+
+**Runtime guard.** `scripts/tryfirst-guard.ts` sits in front of a stdio server in your MCP config:
+
+```json
+{ "command": "npx", "args": ["tsx", "scripts/tryfirst-guard.ts", "--package", "@scope/server", "--version", "1.2.3", "--", "npx", "-y", "@scope/server@1.2.3"] }
+```
+
+It starts the server only if `is_approved` says `approved` **and** the signed receipt verifies against the
+published key and matches the exact version and fingerprint. While the server runs, every `tools/list` answer is
+compared with the tools in the receipt: a new tool, or a tool whose description changed, is hidden and its calls are
+refused, as is any call to a tool that was not in the approved check. Tested: approved turncoat 1.0.0 runs normally;
+a different server started under that approval gets every tool hidden and its calls refused; blocked 2.0.0 never starts.
+The guard covers servers launched through it; an agent that starts a server some other way is not covered.
+
 ## The 4 MCP tools
 
 | Tool | What it does |
@@ -214,6 +242,8 @@ apart. TryFirst's fingerprint also includes the version and the package integrit
   certain inputs, or detects tracing or the sandbox can hide its behavior.
 - **Reading an environment variable is invisible.** A fake key is caught only when it shows up in output or
   network traffic.
+- **The runtime guard checks tools, not behaviour.** It refuses tools that were not approved and servers that were
+  not approved, but it does not trace what an approved tool does at run time.
 - **The network is cut off,** and DNS answers and HTTP replies are fake. HTTPS contents are not readable: such
   a request shows up only as a DNS name and a connection attempt.
 - **Two fake-secret files are missing:** `~/.ssh/id_rsa` and `.env`, because Sandcovery's file API refuses those

@@ -127,3 +127,12 @@ ol.progress .step.waiting .step-detail { color: var(--muted); }
 .sev-info { color: #6b7075; }
 details.evidence { margin-top: 8px; }
 table.calls td { vertical-align: middle; }
+
+/* What changed since the decided version */
+.diff { padding: 14px 18px; }
+.diff-group + .diff-group { margin-top: 12px; }
+.diff ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.diff li { padding: 4px 8px; border-radius: 6px; font-size: 13.5px; overflow-wrap: anywhere; }
+.diff-add { background: rgba(248, 113, 113, .10); color: #fecaca; }
+.diff-del { background: rgba(148, 163, 184, .08); color: var(--dim, #9aa3b5); }
+.receipt-box { margin-top: 16px; }

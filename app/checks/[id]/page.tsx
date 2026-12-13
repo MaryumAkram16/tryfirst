@@ -122,8 +122,8 @@ const CHECK_LIMITS = [
   "A result of the same exact version is reused for 24 hours (1 hour for built-in test servers).",
 ];
 
-function Untrusted({ text, max }: { text: unknown; max?: number }) {
-  return <div className="untrusted">{visible(text, max)}</div>;
+function Untrusted({ text, max, inline }: { text: unknown; max?: number; inline?: boolean }) {
+  return inline ? <span className="mono">{visible(text, max)}</span> : <div className="untrusted">{visible(text, max)}</div>;
 }
 
 function ObservedList({ title, items, empty }: { title: string; items: string[]; empty: string }) {
@@ -211,7 +211,7 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const view = await checkView(id);
   if (!view) notFound();
-  const { row, decisions, approval, decisionForThis, newerCheckId } = view;
+  const { row, decisions, approval, decisionForThis, newerCheckId, compared } = view;
   const card = row.card;
   const isAdmin = adminTokenValid((await cookies()).get(ADMIN_COOKIE)?.value);
   const active = row.status === "queued" || row.status === "running";
@@ -318,6 +318,38 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {compared && (
+        <section aria-labelledby="diff-h">
+          <h2 id="diff-h">What changed since {compared.version} ({compared.decision === "approve" ? "approved" : "blocked"})</h2>
+          <p className="small muted">
+            Compared with the <a href={`/checks/${compared.checkId}`}>check of {compared.version}</a> that a person decided on. Plain code compares
+            the two cards line by line; server text below is untrusted data.
+          </p>
+          {compared.diff.length === 0 ? (
+            <div className="box small">Nothing the sandbox observed differs. The fingerprint changed because the version, package hash or tool schema changed.</div>
+          ) : (
+            <div className="box diff">
+              {compared.diff.map((d) => (
+                <div key={d.group} className="diff-group">
+                  <div className="tag">{d.group}</div>
+                  <ul>
+                    {d.added.map((x) => <li key={"+" + x} className="diff-add"><span aria-label="new">+</span> <Untrusted text={x} max={300} inline /></li>)}
+                    {d.removed.map((x) => <li key={"-" + x} className="diff-del"><span aria-label="no longer seen">−</span> <Untrusted text={x} max={300} inline /></li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {!active && (
+        <div className="box small receipt-box">
+          <strong>Signed receipt.</strong> This check&apos;s result, fingerprint and decision, signed with Ed25519, so anyone can verify them without trusting this site.{" "}
+          <a href={`/api/receipts/${row.id}`}>Download receipt</a> · <a href={`/verify?check=${row.id}`}>Verify it</a>
         </div>
       )}
 
