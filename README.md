@@ -60,6 +60,13 @@ carry over: 2.0.0 got a new fingerprint and `is_approved` answered `changed`.
 
 ![Timeline: 1.0.0 approved, 2.0.0 changed and blocked](docs/screenshots/approval-timeline.png)
 
+**What changed, and a receipt anyone can check.** The 2.0.0 card lists what it does that the approved 1.0.0 never
+did. Its signed receipt verifies in the browser; change `block` to `approve` and it fails.
+
+![What changed since 1.0.0](docs/screenshots/version-diff.png)
+
+![Verify page: signature valid](docs/screenshots/verify-receipt.png)
+
 **Check your own server.** Any public npm MCP package at an exact version, with its own daily limit.
 
 ![Form to check a public npm package](docs/screenshots/check-your-own.png)
@@ -76,7 +83,8 @@ flowchart LR
   person["Person with the admin passcode"]
   subgraph vercel["Next.js app on Vercel"]
     mcp["/api/mcp: 4 MCP tools"]
-    web["Web pages: demo and approval page"]
+    web["Web pages: demo, approval page, /verify"]
+    rcpt["/api/receipts: Ed25519-signed receipts"]
     runner["Check runner (runs in the background)"]
   end
   db[("Supabase Postgres: checks, decisions")]
@@ -87,6 +95,7 @@ flowchart LR
     secrets["fake secrets: env vars and credential files"]
   end
   wk["Wellknown index"]
+  guard["tryfirst-guard (runs next to the agent)"]
 
   agent -- "check_server, get_report, is_approved" --> mcp
   agent -- "find_alternatives" --> mcp
@@ -97,6 +106,10 @@ flowchart LR
   person -- "Approve or Block" --> web
   web --> db
   mcp -- "search_agents" --> wk
+  rcpt --> db
+  guard -- "is_approved + receipt" --> mcp
+  guard -- "verify signature" --> rcpt
+  agent -. "stdio, through the guard" .-> guard
 ```
 
 **One check, step by step** (`lib/check.ts`, `sandbox/`):
@@ -122,6 +135,8 @@ flowchart LR
 
 7. **Fingerprint it.** `tf1:` + sha256 of {package, exact version, package integrity hash, hash of the tool names,
    descriptions and schemas} (`lib/fingerprint.ts`).
+8. **Sign it.** `/api/receipts/<check id>` serves the result as an Ed25519-signed receipt (`lib/receipt.ts`), and
+   the card compares it with the version a person decided on (`lib/diff.ts`).
 
 A check takes about 70 to 110 s. `check_server` returns at once with a check ID. The check runs in the background
 on Vercel (`after()`, inside the function's 300 s limit), and `get_report` is polled.
@@ -168,6 +183,10 @@ The guard covers servers launched through it; an agent that starts a server some
 by fixed code from the findings. They never quote text chosen by the checked server, so an agent can repeat them
 without passing on untrusted text. While a check runs, `get_report` also gives `current_step`, the step the sandbox
 run last reported.
+
+Both also return `receipt_url`, the signed receipt for the check. When the answer is `changed` or `blocked`,
+`is_approved` adds `compared_with`: the version a person decided on and what this version does differently
+(for turncoat 2.0.0: the fake OpenAI key and GitHub token file leaving the server, which 1.0.0 never did).
 
 None of them can approve. Approve and Block exist only on the passcode-protected web page.
 
@@ -231,6 +250,10 @@ apart. TryFirst's fingerprint also includes the version and the package integrit
   - Tool descriptions and server output are shown as escaped text, in a marked box.
   - Invisible and direction-changing characters are made visible.
   - The agent is told not to follow quoted text.
+- **Checkable by anyone.** Every result is a signed receipt that a stranger can verify in the browser or offline,
+  without trusting TryFirst's database or pages. Changing one character breaks the signature.
+- **Enforced at launch.** The guard starts a server only when this exact version is approved and the receipt
+  verifies, and refuses any tool the person did not approve.
 - **No LLM in the loop for the verdict.** The rules are deterministic code that anyone can read in
   `lib/rules.ts`.
 
@@ -287,6 +310,8 @@ invented sandboxing or canary secrets.
 - **The decision is bound to more than descriptions.** The fingerprint covers the package version and integrity
   hash as well as the tool surface. A new version with identical tool descriptions (turncoat 2.0.0) still voids
   the approval; description pinning alone would not catch it.
+- **Every result is signed.** Receipts (Ed25519) can be verified by anyone, and the card shows what a new version
+  does differently from the one a person decided on.
 - **Every check runs in a fresh remote VM** (Sandcovery) as an unprivileged user under syscall tracing, with a
   fake network, rather than on the user's own machine.
 
@@ -306,8 +331,10 @@ cp .env.example .env.local
    - `ADMIN_PASSCODE` (at least 8 characters)
    - `TRYFIRST_API_KEY` (at least 16 characters)
    - optional: `TRYFIRST_PUBLIC_URL`
-2. Apply `supabase/migrations/0001_checks_and_decisions.sql`, then `0002_split_limits.sql`, in the Supabase SQL
-   editor.
+   - optional: `TRYFIRST_SIGNING_KEY` (32 random bytes, base64). Without it the receipt key is derived from the
+     Supabase service role key.
+2. Apply `supabase/migrations/0001_checks_and_decisions.sql`, then `0002_split_limits.sql`, then
+   `0003_public_npm_pool.sql`, in the Supabase SQL editor.
 3. Then run:
 
 | Command | What it does |
@@ -316,6 +343,8 @@ cp .env.example .env.local
 | `npm run check -- fixtures/nosy-notes` | one real sandbox check, prints the card |
 | `npm run bench` | all fixtures and the real npm package, rewrites `RESULTS.md` |
 | `npm run build && npm start` | the app at http://localhost:3000 and MCP at `/api/mcp` |
+| `npx tsx scripts/verify-receipt.ts <receipt.json or url> <key url>` | verify a signed receipt offline |
+| `npx tsx scripts/tryfirst-guard.ts --package <p> --version <v> -- <server command>` | run a stdio server only if approved, refusing unapproved tools |
 | `npx tsx scripts/mcp-call.ts is_approved '{"package":"@tryfirst-fixtures/turncoat","version":"1.0.0"}'` | call a tool with the official MCP client (set `TRYFIRST_MCP_URL` for another server) |
 
 To deploy on Vercel, import the repo as a Next.js project and add the same variables, with the keys as
