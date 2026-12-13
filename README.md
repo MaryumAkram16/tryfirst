@@ -173,10 +173,10 @@ The guard covers servers launched through it; an agent that starts a server some
 
 | Tool | What it does |
 |---|---|
-| `check_server(package, version, recheck?)` | Starts a sandboxed check of an npm-published stdio MCP server at an exact version. Returns a check ID and the approval page link. Built-in test servers (`@tryfirst-fixtures/*`) need no key; real npm packages need the `TRYFIRST_API_KEY` header. |
-| `get_report(check_id)` | Status (`queued`, `running`, `done`, `failed`) and, when done, the permission card as Markdown, with all server text escaped. |
-| `is_approved(package, version)` | `approved`, `blocked`, `pending` or `changed`, with an explanation the agent can follow. |
-| `find_alternatives(need)` | Searches the Wellknown index for MCP servers that do a similar job. The results are marked as untrusted and unchecked. |
+| `check_server` | Takes `package`, `version` and an optional `recheck`. Starts a sandboxed check of an npm-published stdio MCP server at that exact version. Returns a check ID and the approval page link. Built-in test servers (`@tryfirst-fixtures/*`) need no key; real npm packages need the `TRYFIRST_API_KEY` header. |
+| `get_report` | Takes `check_id`. Returns the status (`queued`, `running`, `done`, `failed`) and, when done, the permission card as Markdown, with all server text escaped. |
+| `is_approved` | Takes `package` and `version`. Returns `approved`, `blocked`, `pending` or `changed`, with an explanation the agent can follow. |
+| `find_alternatives` | Takes `need`. Searches the Wellknown index for MCP servers that do a similar job. The results are marked as untrusted and unchecked. |
 
 `get_report` and `is_approved` start with three fields an agent can pass on to its user:
 `summary` (one line), `reason` (two or three plain sentences) and `card_url`. The summary and reason are written
@@ -337,15 +337,34 @@ cp .env.example .env.local
    `0003_public_npm_pool.sql`, in the Supabase SQL editor.
 3. Then run:
 
-| Command | What it does |
-|---|---|
-| `npm test && npm run typecheck` | unit tests (no network) |
-| `npm run check -- fixtures/nosy-notes` | one real sandbox check, prints the card |
-| `npm run bench` | all fixtures and the real npm package, rewrites `RESULTS.md` |
-| `npm run build && npm start` | the app at http://localhost:3000 and MCP at `/api/mcp` |
-| `npx tsx scripts/verify-receipt.ts <receipt.json or url> <key url>` | verify a signed receipt offline |
-| `npx tsx scripts/tryfirst-guard.ts --package <p> --version <v> -- <server command>` | run a stdio server only if approved, refusing unapproved tools |
-| `npx tsx scripts/mcp-call.ts is_approved '{"package":"@tryfirst-fixtures/turncoat","version":"1.0.0"}'` | call a tool with the official MCP client (set `TRYFIRST_MCP_URL` for another server) |
+- Unit tests (no network):
+  ```bash
+  npm test && npm run typecheck
+  ```
+- One real sandbox check, which prints the card:
+  ```bash
+  npm run check -- fixtures/nosy-notes
+  ```
+- All fixtures and the real npm package, which rewrites `RESULTS.md`:
+  ```bash
+  npm run bench
+  ```
+- The app at http://localhost:3000, with MCP at `/api/mcp`:
+  ```bash
+  npm run build && npm start
+  ```
+- Verify a signed receipt offline:
+  ```bash
+  npx tsx scripts/verify-receipt.ts <receipt.json or url> <key url>
+  ```
+- Run a stdio server only if it is approved, refusing unapproved tools:
+  ```bash
+  npx tsx scripts/tryfirst-guard.ts --package <p> --version <v> -- <server command>
+  ```
+- Call a tool with the official MCP client (set `TRYFIRST_MCP_URL` for another server):
+  ```bash
+  npx tsx scripts/mcp-call.ts is_approved '{"package":"@tryfirst-fixtures/turncoat","version":"1.0.0"}'
+  ```
 
 To deploy on Vercel, import the repo as a Next.js project and add the same variables, with the keys as
 **Sensitive** values. The build packs the fixtures (`scripts/pack-fixtures.ts`).
